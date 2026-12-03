@@ -85,7 +85,7 @@ td button{border:0;background:none;color:var(--mute);font-size:20px;width:36px;h
 <section id="sim" aria-label="Simulator">
  <div id="simgrid">
   <div>
-  <svg id="board" viewBox="0 0 360 470" aria-label="micro:bit-style board connected to a 100 cm resistance wire"></svg>
+  <svg id="board" viewBox="0 0 360 540" aria-label="micro:bit-style board connected to a 100 cm resistance wire"></svg>
   <div class="row" style="justify-content:space-between;margin-top:2px">
     <button class="btn" id="cm1">−1 cm</button>
     <span class="pos" id="pos">50.0 cm</span>
@@ -99,12 +99,10 @@ td button{border:0;background:none;color:var(--mute);font-size:20px;width:36px;h
   </div>
   <div>
   <h2>Wiring</h2>
-  <div class="wire">
-    <span><i class="dot" style="background:#2a2a2a"></i>Black lead</span><select id="wA" aria-label="Black lead connects 0 cm end to"></select>
-    <span><i class="dot" style="background:#d42020"></i>Red lead</span><select id="wB" aria-label="Red lead connects 100 cm end to"></select>
-    <span><i class="dot" style="background:#e8b500"></i>Test lead</span><select id="wC" aria-label="Yellow test lead clip connects to"></select>
-  </div>
-  <p class="note" style="margin:6px 0 0">Black lead goes to the 0&nbsp;cm end, red lead to the 100&nbsp;cm end, yellow test lead to the sliding clip.</p>
+  <p class="note" style="margin:0 0 6px">Drag the clips on the ends of each lead onto the micro:bit's pins and the wire. Drag a clip away to unplug it.</p>
+  <div id="conns" style="font-size:15px;display:grid;gap:4px"></div>
+  <div class="row" style="margin-top:8px"><button class="btn pri" id="chk">Check my wiring</button><button class="btn" id="unplug">Unplug all</button></div>
+  <p id="chkmsg" style="font-size:15px;margin:6px 0 0"></p>
   <p class="warn" id="warn"></p>
   <h2>Results</h2>
   <div class="row"><button class="btn pri" id="log">Record reading</button><button class="btn" id="copy">Copy table</button><button class="btn" id="clr">Clear</button></div>
@@ -2761,6 +2759,7 @@ return module$build$src$generators$javascript;
 <script>
 {
 const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem('wps_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('wps_'+k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- settings & kit ---------- */
@@ -2782,7 +2781,8 @@ let leds=[];
 function drawStatic(){
   let s=`<defs><linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2d33"/><stop offset="1" stop-color="#17181c"/></linearGradient>
   <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0cf7a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient></defs>
-  <rect x="0" y="0" width="360" height="470" rx="14" fill="#e9ecf2"/>
+  <rect x="0" y="0" width="360" height="540" rx="14" fill="#e9ecf2"/>
+  <rect x="10" y="462" width="340" height="70" rx="10" fill="#dfe3ea" stroke="#c7ccd6" stroke-dasharray="5 4"/><text x="20" y="478" font-size="11" fill="#5a6070">Leads</text>
   <rect x="40" y="14" width="280" height="226" rx="18" fill="url(#pcb)"/>
   <rect x="40.5" y="14.5" width="279" height="225" rx="17.5" fill="none" stroke="rgba(255,255,255,.12)"/>`;
   for(let r=0;r<5;r++)for(let c=0;c<5;c++)s+=`<rect class="led" x="${180-50+c*25-4}" y="${42+r*25-7}" width="8" height="14" rx="2" fill="#3b1a1a"/>`;
@@ -2794,62 +2794,110 @@ function drawStatic(){
   s+=`<text x="${X1+2}" y="${WY+58}" font-size="10" text-anchor="end" fill="#3a2f12">cm</text>`;
   s+=`<rect x="${X0-12}" y="${WY-9}" width="12" height="18" rx="2" fill="#555"/><rect x="${X1}" y="${WY-9}" width="12" height="18" rx="2" fill="#555"/>`;
   s+=`<line x1="${X0}" x2="${X1}" y1="${WY}" y2="${WY}" stroke="#8d8f96" stroke-width="3.2"/><line x1="${X0}" x2="${X1}" y1="${WY-1}" y2="${WY-1}" stroke="#d6d8de" stroke-width="1"/>`;
-  s+=`<g id="leads"></g><g id="clip" style="cursor:grab"></g>`;
+  s+=`<g id="clip" style="cursor:grab"></g><g id="leads"></g>`;
   svg.innerHTML=s;
   leds=[...svg.querySelectorAll('.led')];
   svg.querySelectorAll('.hwb').forEach(g=>g.addEventListener('pointerdown',e=>{e.preventDefault();press(g.dataset.b)}));
 }
 drawStatic();
 
-/* ---------- wiring ---------- */
-const W=Object.assign({A:'GND',B:'3V',C:'P0',pos:50},store.get('wire',{}));
-const OPTS=[['GND','GND'],['3V','3V'],['P0','pin 0'],['P1','pin 1'],['P2','pin 2'],['NC','not connected']];
-['A','B','C'].forEach(k=>{const el=$('w'+k);el.innerHTML=OPTS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');el.value=W[k];el.onchange=()=>{W[k]=el.value;wireChanged()}});
-function padX(k){const p=PADS.find(p=>p.k===k);return p?p.x:null}
+/* ---------- wiring: three croc leads, each end can be dropped on a pin, a wire end or the sliding clip ---------- */
+const LC=[{n:'Black lead',c:'#2a2a2a',d:'#000'},{n:'Red lead',c:'#d42020',d:'#7a0d0d'},{n:'Yellow lead',c:'#e8b500',d:'#8a6a00'}];
+const PN={P0:'pin 0',P1:'pin 1',P2:'pin 2','3V':'3V',GND:'GND',E0:'0 cm end of wire',E1:'100 cm end of wire',CLIP:'sliding clip'};
+const TRAY=()=>[0,1,2].map(i=>({a:{x:42+i*112,y:488},b:{x:104+i*112,y:516}}));
+const PRE=()=>[{a:'GND',b:'E0'},{a:'3V',b:'E1'},{a:'P0',b:'CLIP'}];
+function fromLegacy(o){if(!o)return null;if(Array.isArray(o.L))return{L:o.L,pos:o.pos??50};
+  if(o.A)return{L:S.prewire?PRE():TRAY(),pos:o.pos??50};return null}
+const W=fromLegacy(store.get('wire2',null))||{L:S.prewire?PRE():TRAY(),pos:50};
+function pts(){const o={};PADS.forEach(p=>o[p.k]={x:p.x,y:HOLEY});o.E0={x:X0-6,y:WY};o.E1={x:X1+6,y:WY};o.CLIP={x:cmX(W.pos),y:WY-31};return o}
+const at=e=>typeof e==='string'?pts()[e]:e;
+function nets(){ // union-find over connection points
+  const par={};const f=x=>{par[x]=par[x]??x;return par[x]===x?x:(par[x]=f(par[x]))};
+  Object.keys(PN).forEach(f);
+  W.L.forEach(l=>{if(typeof l.a==='string'&&typeof l.b==='string')par[f(l.a)]=f(l.b)});
+  return f;
+}
+function circuit(){
+  const f=nets(),k=S.kit;
+  const pot=n=>{const has3=f('3V')===f(n),hasG=f('GND')===f(n);return has3&&hasG?'short':has3?1:hasG?0:null};
+  const short=f('3V')===f('GND');
+  let v0=pot('E0'),v1=pot('E1');
+  let clip=null;
+  if(v0!=null&&v1!=null){const lo=S.real?k.lo:0,hi=S.real?k.hi:0;clip=v0+(v1-v0)*(W.pos+lo)/(100+lo+hi)}
+  else if(v0!=null)clip=v0;else if(v1!=null)clip=v1;
+  if(pot('CLIP')!=null)clip=pot('CLIP');
+  const pin=p=>{const n=pot(p);if(n!=null)return n;if(f(p)===f('CLIP'))return clip;if(f(p)===f('E0'))return v0;if(f(p)===f('E1'))return v1;return null};
+  // clip lead on a power pin while the wire is powered = part of the wire shorted out
+  const partShort=!short&&v0!=null&&v1!=null&&v0!==v1&&pot('CLIP')!=null;
+  return{f,short:short||partShort,v0,v1,clip,pin};
+}
 function drawLeads(){
-  const cx=cmX(W.pos);let s='';
-  const lead=(pin,tx,ty,col,i)=>{const px=padX(pin);
-    if(px==null){s+=`<path d="M${tx} ${ty} c ${i==0?-10:10} -40 ${i==0?-30:30} -60 ${i==0?-12:12} -100" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round"/><circle cx="${tx+(i==0?-12:12)}" cy="${ty-100}" r="5" fill="${col}"/>`;return}
-    s+=`<path d="M${px} ${HOLEY} C ${px} ${HOLEY+90}, ${tx} ${ty-110}, ${tx} ${ty}" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" opacity=".95"/><circle cx="${px}" cy="${HOLEY}" r="5" fill="${col}"/>`};
-  lead(W.A,X0-6,WY,'#2a2a2a',0);lead(W.B,X1+6,WY,'#d42020',1);lead(W.C,cx,WY-24,'#e8b500',2);
-  $('leads').innerHTML=s;
-  $('clip').innerHTML=`<rect x="${cx-24}" y="${WY-56}" width="48" height="78" fill="transparent"/><path d="M${cx-7} ${WY-34} L${cx-4} ${WY-4} L${cx+4} ${WY-4} L${cx+7} ${WY-34} Z" fill="#e8b500" stroke="#9a7800"/><path d="M${cx-4} ${WY-4} L${cx} ${WY+4} L${cx+4} ${WY-4}" fill="#c0c0c0" stroke="#777"/><line x1="${cx}" x2="${cx}" y1="${WY+6}" y2="${WY+18}" stroke="#e3262f" stroke-width="2"/>`;
+  const cx=cmX(W.pos);let s='',e='';
+  W.L.forEach((l,i)=>{const A=at(l.a),B=at(l.b),dx=Math.abs(A.x-B.x),sag=Math.min(70,18+.3*dx+.15*Math.abs(A.y-B.y));
+    s+=`<path d="M${A.x} ${A.y} C ${A.x} ${A.y+sag}, ${B.x} ${B.y+sag}, ${B.x} ${B.y}" fill="none" stroke="${LC[i].c}" stroke-width="5" stroke-linecap="round"/>`;
+    [A,B].forEach((P,j)=>{const on=typeof (j?l.b:l.a)==='string';
+      e+=`<g data-l="${i}" data-e="${j?'b':'a'}"><circle cx="${P.x}" cy="${P.y}" r="${on?8:10}" fill="${LC[i].c}" stroke="${LC[i].d}" stroke-width="2"/><circle cx="${P.x-2.5}" cy="${P.y-2.5}" r="2.5" fill="rgba(255,255,255,.55)"/>${on?'':`<rect x="${P.x-3}" y="${P.y-17}" width="6" height="8" rx="1" fill="#c4c7cf" stroke="#777"/>`}</g>`})});
+  $('leads').innerHTML=s+e;
+  $('clip').innerHTML=`<rect x="${cx-24}" y="${WY-28}" width="48" height="44" fill="transparent"/><rect x="${cx-9}" y="${WY-26}" width="18" height="20" rx="3" fill="#b9bdc7" stroke="#6c707a"/><path d="M${cx-5} ${WY-6} L${cx} ${WY+2} L${cx+5} ${WY-6}Z" fill="#9aa0aa" stroke="#6c707a"/><circle cx="${cx}" cy="${WY-31}" r="5" fill="#e9ecf2" stroke="#6c707a" stroke-width="2"/><line x1="${cx}" x2="${cx}" y1="${WY+4}" y2="${WY+18}" stroke="#e3262f" stroke-width="2"/>`;
   $('pos').textContent=W.pos.toFixed(1)+' cm';$('rng').value=W.pos;
 }
-function wireChanged(){
-  const ends=[W.A,W.B];let w='';
-  if(ends.includes('3V')&&ends.includes('GND')&&W.A===W.B)w='';
-  if(W.C==='3V'||W.C==='GND')w='Careful: the test lead is on a power pin – connect it to pin 0, 1 or 2 so the board can measure it.';
-  if((W.A==='GND'&&W.C==='3V')||(W.A==='3V'&&W.C==='GND')||(W.B==='GND'&&W.C==='3V')||(W.B==='3V'&&W.C==='GND'))w='Short circuit risk! Moving the clip to the end of the wire would connect 3V straight to GND.';
-  if(W.A===W.B&&W.A!=='NC')w='Both ends of the wire are on the same pin, so there is no voltage across it.';
-  $('warn').textContent=w;drawLeads();store.set('wire',W);
+function describe(){
+  $('conns').innerHTML=W.L.map((l,i)=>{const nm=e=>typeof e==='string'?PN[e]:'loose';const both=typeof l.a==='string'&&typeof l.b==='string';
+    return `<div><i class="dot" style="background:${LC[i].c}"></i>${LC[i].n}: ${typeof l.a!=='string'&&typeof l.b!=='string'?'<span class="note">not plugged in</span>':esc(nm(l.a))+' ↔ '+esc(nm(l.b))}</div>`}).join('');
+  const c=circuit();$('warn').textContent=c.short?'⚠ Short circuit! 3V is connected straight to GND – the micro:bit would switch off. Unplug a lead.':'';
 }
-wireChanged();
-// dragging clip
-let drag=false;
-function toCm(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());return Math.max(0,Math.min(100,Math.round((p.x-X0)/(X1-X0)*200)/2))}
-svg.addEventListener('pointerdown',e=>{if(e.target.closest('#clip')){drag=true;svg.setPointerCapture(e.pointerId);e.preventDefault()}});
-svg.addEventListener('pointermove',e=>{if(drag){W.pos=toCm(e);drawLeads()}});
-const endDrag=()=>{if(drag){drag=false;store.set('wire',W)}};
+function wireChanged(){drawLeads();describe();$('chkmsg').textContent='';store.set('wire2',W)}
+function setW(o){const w=fromLegacy(o);if(w){W.L=w.L;W.pos=w.pos}wireChanged()}
+function codePins(){const s=new Set();ws&&ws.getAllBlocks(false).forEach(b=>{if(b.type==='mb_analog_read'&&b.isEnabled())s.add(b.getFieldValue('PIN'))});return s}
+function check(){
+  const c=circuit(),f=c.f,m=t=>{$('chkmsg').innerHTML=t};
+  if(c.short)return m('✗ Short circuit – 3V is connected straight to GND (or the clip lead is on a power pin). Unplug and think about where each lead should go.');
+  if(c.v0==null&&c.v1==null)return m('✗ The resistance wire isn’t powered yet. Each end of the wire needs connecting to one of the micro:bit’s power pins.');
+  if(c.v0==null||c.v1==null)return m('✗ Only one end of the wire is connected to power. Connect the other end too.');
+  if(c.v0===c.v1)return m('✗ Both ends of the wire are on the same power pin, so there is no voltage across it.');
+  const pins=['P0','P1','P2'].filter(p=>f(p)===f('CLIP'));
+  if(!W.L.some(l=>l.a==='CLIP'||l.b==='CLIP'))return m('✗ Nothing is connected to the sliding clip yet – how will the micro:bit measure the voltage there?');
+  if(!pins.length)return m('✗ The sliding clip needs connecting to a pin the micro:bit can read: pin 0, 1 or 2.');
+  const used=codePins(),p=pins[0];let t=`✓ Circuit complete – the clip is connected to ${PN[p]}.`;
+  if(used.size&&!used.has(p))t+=` <b>But your code reads ${[...used].map(x=>PN[x]).join(' / ')}</b> – change the code or move the lead.`;
+  if(c.v0===1)t+=' Note: 3V is at the 0&nbsp;cm end, so readings will go <b>down</b> as length goes up. The lesson has GND at 0&nbsp;cm.';
+  m(t);
+}
+// dragging lead ends and the sliding clip
+let drag=null;
+function svgPt(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())}
+svg.addEventListener('pointerdown',e=>{
+  const p=svgPt(e);let best=null,bd=24;
+  W.L.forEach((l,i)=>['a','b'].forEach(k=>{const q=at(l[k]),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;best={i,k}}}));
+  const onClip=Math.abs(p.x-cmX(W.pos))<24&&p.y>WY-22&&p.y<WY+18;
+  if(onClip&&!(best&&(W.L[best.i][best.k]==='E0'||W.L[best.i][best.k]==='E1')&&bd<10))drag={type:'clip'};
+  else if(best)drag={type:'end',...best};
+  if(drag){svg.setPointerCapture(e.pointerId);e.preventDefault();svg.style.cursor='grabbing';if(drag.type==='end'){W.L[drag.i][drag.k]={x:p.x,y:p.y};drawLeads()}}
+});
+svg.addEventListener('pointermove',e=>{if(!drag)return;const p=svgPt(e);
+  if(drag.type==='clip')W.pos=Math.max(0,Math.min(100,Math.round((p.x-X0)/(X1-X0)*200)/2));
+  else W.L[drag.i][drag.k]={x:Math.max(10,Math.min(350,p.x)),y:Math.max(10,Math.min(530,p.y))};
+  drawLeads()});
+const endDrag=e=>{if(!drag)return;
+  if(drag.type==='end'){const p=W.L[drag.i][drag.k];let best=null,bd=26;const P=pts();for(const k in P){const d=Math.hypot(P[k].x-p.x,P[k].y-p.y);if(d<bd){bd=d;best=k}}
+    if(best){const other=W.L[drag.i][drag.k==='a'?'b':'a'];if(other!==best)W.L[drag.i][drag.k]=best}}
+  drag=null;svg.style.cursor='';wireChanged()};
 svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
-$('rng').oninput=e=>{W.pos=+e.target.value;drawLeads();store.set('wire',W)};
-$('cm1').onclick=()=>{W.pos=Math.max(0,W.pos-1);drawLeads();store.set('wire',W)};
-$('cp1').onclick=()=>{W.pos=Math.min(100,W.pos+1);drawLeads();store.set('wire',W)};
+$('rng').oninput=e=>{W.pos=+e.target.value;drawLeads();store.set('wire2',W)};
+$('cm1').onclick=()=>{W.pos=Math.max(0,W.pos-1);drawLeads();store.set('wire2',W)};
+$('cp1').onclick=()=>{W.pos=Math.min(100,W.pos+1);drawLeads();store.set('wire2',W)};
+$('chk').onclick=check;
+$('unplug').onclick=()=>{W.L=TRAY();wireChanged()};
+wireChanged();
 
 /* ---------- physics: what the ADC reads ---------- */
 let flo=512;
-function nodeFrac(conn){return conn==='3V'?1:conn==='GND'?0:null}
 function readPin(pin){
-  const a=nodeFrac(W.A),b=nodeFrac(W.B),k=S.kit;
-  // fraction of supply at each lead (null = floating)
-  let atClip=null;
-  if(a!=null&&b!=null){const lo=S.real?k.lo:0,hi=S.real?k.hi:0;const t=(W.pos+lo)/(100+lo+hi);atClip=a+(b-a)*t}
-  else if(a!=null)atClip=a;else if(b!=null)atClip=b;
-  const leadFrac={A:a!=null?a:(b!=null?b:null),B:b!=null?b:(a!=null?a:null),C:atClip};
-  let f=null;
-  for(const L of ['C','A','B'])if(W[L]===pin&&leadFrac[L]!=null){f=leadFrac[L];break}
-  if(f==null){flo+= (Math.random()-.5)*90;flo=Math.max(200,Math.min(820,flo));return Math.round(flo)}
-  let v=f*1023;if(S.real)v+=(Math.random()+Math.random()+Math.random()-1.5)*k.noise;
+  const c=circuit();
+  if(c.short)return 0;
+  const f=c.pin(pin);
+  if(f==null){flo+=(Math.random()-.5)*90;flo=Math.max(200,Math.min(820,flo));return Math.round(flo)}
+  let v=f*1023;if(S.real)v+=(Math.random()+Math.random()+Math.random()-1.5)*S.kit.noise;
   return Math.max(0,Math.min(1023,Math.round(v)));
 }
 
@@ -2987,7 +3035,6 @@ const theme=Blockly.Theme.defineTheme('wps',{base:Blockly.Themes.Classic,
 function modal(html,onOpen){$('dlgc').innerHTML=html;$('dlg').classList.add('on');onOpen&&onOpen()}
 function closeModal(){$('dlg').classList.remove('on')}
 $('dlg').addEventListener('pointerdown',e=>{if(e.target===$('dlg'))closeModal()});
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 Blockly.dialog.setPrompt((msg,def,cb)=>{
   modal(`<h3>${esc(msg)}</h3><input type="text" id="pin" value="${esc(def||'')}" autocapitalize="off" autocomplete="off"><div class="row"><button class="btn" id="pc">Cancel</button><button class="btn pri" id="pk">OK</button></div>`,()=>{
     const i=$('pin');setTimeout(()=>i.focus(),50);
@@ -3054,7 +3101,7 @@ const b64u={enc:u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromChar
 const canZip=typeof CompressionStream!=='undefined';
 async function pipe(u8,stream){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer())}
 async function makeCode(){
-  const data={p:Blockly.serialization.workspaces.save(ws),w:{A:W.A,B:W.B,C:W.C,pos:W.pos},r:R};
+  const data={p:Blockly.serialization.workspaces.save(ws),w:{L:W.L,pos:W.pos},r:R};
   const raw=new TextEncoder().encode(JSON.stringify(data));
   if(canZip){try{return 'WPS1-'+b64u.enc(await pipe(raw,new CompressionStream('deflate-raw')))}catch(e){}}
   return 'WPS0-'+b64u.enc(raw);
@@ -3081,7 +3128,7 @@ $('saveb').onclick=async()=>{
     $('sx').onclick=closeModal;
     $('lgo').onclick=async()=>{try{const d=await readCode($('lcode').value);
         load(d.p);store.set('prog',Blockly.serialization.workspaces.save(ws));
-        if(d.w){Object.assign(W,d.w);['A','B','C'].forEach(k=>$('w'+k).value=W[k]);wireChanged()}
+        if(d.w)setW(d.w)
         if(Array.isArray(d.r)){R=d.r;store.set('res',R);drawRes()}
         closeModal();
       }catch(e){$('lmsg').textContent="That code didn't work – check you copied all of it."}};
@@ -3092,6 +3139,7 @@ $('saveb').onclick=async()=>{
 $('setb').onclick=()=>modal(`<h3>Settings</h3>
  <label class="ck"><input type="checkbox" id="sReal" ${S.real?'checked':''}> Realistic readings (small jitter, croc-clip contact resistance)</label>
  <label class="ck"><input type="checkbox" id="sFast" ${S.fast?'checked':''}> Fast scrolling on the LEDs</label>
+ <label class="ck"><input type="checkbox" id="sPre" ${S.prewire?'checked':''}> Skip the wiring – plug the leads in for students (as on the lesson slide)</label>
  <div class="row" style="justify-content:flex-start"><button class="btn" id="sKit">Use a different wire kit</button></div>
  <p class="note">A different kit changes the small offsets at each end of the wire, so calibration results vary from group to group.</p>
  <hr class="sep"><h3>Programs</h3>
@@ -3101,6 +3149,7 @@ $('setb').onclick=()=>modal(`<h3>Settings</h3>
  <p class="note">Gradient example uses 10.2 – replace with the class's own value.</p></details>
  <div class="row"><button class="btn pri" id="sOk">Done</button></div>`,()=>{
   $('sReal').onchange=e=>{S.real=e.target.checked;saveS()};$('sFast').onchange=e=>{S.fast=e.target.checked;saveS()};
+  $('sPre').onchange=e=>{S.prewire=e.target.checked;saveS();W.L=S.prewire?PRE():TRAY();wireChanged()};
   $('sKit').onclick=()=>{newKit();saveS();$('sKit').textContent='New kit fitted ✓'};
   const ask=(st)=>Blockly.dialog.confirm('Replace the blocks on screen?',ok=>{if(ok){load(st);store.set('prog',Blockly.serialization.workspaces.save(ws))}});
   $('eNew').onclick=()=>ask(EX.blank);$('eB').onclick=()=>ask(EX.basic);$('eM').onclick=()=>ask(EX.map);$('eG').onclick=()=>ask(EX.grad);
