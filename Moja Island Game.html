@@ -1,0 +1,627 @@
+---
+title: Power Moja Island Game
+---
+{% raw %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Power Moja Island Game</title>
+<meta name="claude:search" content="An energy planning game for Year 7 students. Pick one of four communities on the fictional Moja Island, build renewable energy (solar, wind, hydro, geothermal, tidal, wave, biomass, biogas) on sites across an illustrated island map within a limited budget, then drag power lines to connect each source to the villages it powers. Once every village is lit, seasons pass with problems like calm weeks, storms, drought and population growth, and students adapt their plan. Gentle background music can be switched on and off.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning game for 11-12 year olds: bright, friendly, clear
+   IDEA a planning board laid over a hand-drawn island chart; villages light up like lamps
+   PICTURE the island map with build sites, power lines drawn by the student, villages glowing when lit
+   COLOUR deep sea blue ground, sandy panels, island greens, sunshine yellow for electricity
+   TYPE Fredoka display + Nunito text
+   LAYOUT laptop: map left, planner right, budget and season bar on top; phone: bar, map, planner */
+:root{color-scheme:light dark;--bg:light-dark(#0d5c7a,#062c3d);--sea:light-dark(#1b7fa3,#0b4258);--panel:light-dark(#fff8ea,#13232c);--ink:light-dark(#1d2a30,#eef4f2);--soft:light-dark(#5b6b70,#9fb3b8);--line:light-dark(#e6d9bd,#2a3f49);--sun:#ffc928;--good:light-dark(#2f8f46,#6fd28a);--bad:light-dark(#c8382b,#ff8a7d);--chip:light-dark(#f1e6cc,#1d323d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0;letter-spacing:-.01em}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;padding:14px max(16px,3vw);color:#fff}
+.top h1{font-size:clamp(26px,4vw,40px);font-weight:700}
+.top h1 span{color:var(--sun)}
+.who{font-weight:800;opacity:.92}
+.bud{flex:1 1 280px;max-width:480px;margin-left:auto}
+.bud .row{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:15px}
+.meter{height:14px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;background:var(--sun);border-radius:9px;transition:width .3s}
+.game{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;padding:0 max(16px,3vw) 20px;align-items:start}
+.mapbox{background:var(--sea);border-radius:20px;overflow:hidden;position:relative;padding-bottom:30px}
+.mapbox svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.hint{position:absolute;left:12px;bottom:10px;right:12px;color:#fff;font-weight:700;font-size:14px;text-shadow:0 1px 2px #0008;pointer-events:none}
+.vil,.site{cursor:pointer}
+.site.built{cursor:grab;touch-action:none}
+.vil:focus,.site:focus{outline:none}
+.vil:focus-visible .ring,.site:focus-visible .pad{stroke:#fff;stroke-width:4}
+.lbl{font:700 14px Fredoka,sans-serif;paint-order:stroke;stroke:#0009;stroke-width:3px;fill:#fff;pointer-events:none}
+.panel{background:var(--panel);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.season{background:var(--sun);color:#3a2a00;border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.season b{font:600 19px Fredoka,sans-serif}
+.season span{font-weight:700;font-size:14.5px}
+.vtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tab{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:6px 2px;font-weight:800;min-height:44px}
+.tab.on{border-color:var(--ink)}
+.tab.ok{background:var(--sun);color:#3a2a00;border-color:var(--sun)}
+.tab.ok.on{border-color:var(--ink)}
+.vh{display:flex;justify-content:space-between;gap:6px 10px;align-items:baseline;flex-wrap:wrap}
+.vh h2{font-size:26px}
+.vh p{margin:0;color:var(--soft);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--chip);border-radius:20px;padding:3px 10px;font-size:14px;font-weight:700}
+.pw .row{display:flex;justify-content:space-between;gap:8px;font-weight:800}
+.pw .meter{background:var(--chip);height:18px}
+.pw .meter i{background:linear-gradient(90deg,#ffb300,var(--sun))}
+.pw.ok .row b{color:var(--good)}
+.list{display:grid;gap:8px}
+.t{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:8px 10px}
+.t.no{opacity:.5}
+.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center}
+.ic svg{width:28px;height:28px}
+.t b{display:block;font-family:Fredoka,sans-serif;font-weight:600;font-size:17px;line-height:1.2}
+.t small{display:block;color:var(--soft);font-size:13.5px;line-height:1.3}
+.ctr{display:flex;align-items:center;gap:6px}
+.ctr button,.x{width:40px;height:40px;border-radius:50%;border:2px solid var(--ink);background:transparent;color:var(--ink);font-weight:800;font-size:20px;line-height:1}
+.ctr button:disabled{opacity:.3;cursor:default}
+.ctr span{min-width:1.4em;text-align:center;font-weight:800;font-size:18px}
+.small{font-size:14px;color:var(--soft);margin:0}
+.small b{color:var(--ink)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;padding:10px 16px;min-height:44px;font-weight:800;background:var(--ink);color:var(--panel)}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.sun{background:var(--sun);color:#3a2a00}
+.btn.red{background:var(--bad);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.warn{background:color-mix(in srgb,var(--bad) 15%,transparent);border-radius:12px;padding:8px 12px;font-weight:700;margin:0}
+.mus{position:fixed;left:14px;bottom:14px;z-index:8;display:flex;align-items:center;gap:8px;border:0;border-radius:24px;padding:8px 14px 8px 10px;min-height:44px;background:#1d2a30;color:#fff;font-weight:800;box-shadow:0 2px 8px #0005}
+.mus svg{width:24px;height:24px}
+.mus[aria-pressed=true]{background:var(--sun);color:#3a2a00}
+.mus[aria-pressed=true] .bars i{animation:bar .9s ease-in-out infinite}
+.bars{display:flex;gap:2px;align-items:flex-end;height:14px}
+.bars i{display:block;width:3px;height:5px;background:currentColor;border-radius:2px}
+.bars i:nth-child(2){animation-delay:.3s!important}.bars i:nth-child(3){animation-delay:.6s!important}
+@keyframes bar{50%{height:14px}}
+@media(prefers-reduced-motion:reduce){.mus .bars i{animation:none!important}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d2a30;color:#fff;padding:10px 18px;border-radius:14px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
+.toast.show{opacity:1}
+.facts{padding:8px max(16px,3vw) 32px;color:#fff}
+.facts h2{font-size:28px;margin-bottom:12px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.fc{background:var(--panel);color:var(--ink);border-radius:16px;padding:14px}
+.fc h3{font-size:20px;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.fc .ic{width:34px;height:34px;border-radius:9px}
+.fc .ic svg{width:24px;height:24px}
+.fc p{margin:4px 0;font-size:15px}
+.fc .st{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;font-weight:800;margin-top:8px}
+.ov{position:fixed;inset:0;background:rgba(4,25,34,.72);display:none;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto;z-index:5}
+.ov.show{display:flex}
+.card{background:var(--panel);border-radius:22px;padding:clamp(18px,3vw,30px);width:min(920px,100%)}
+.card h2{font-size:clamp(28px,4vw,40px);margin-bottom:8px}
+.card>p{margin:0 0 14px;max-width:66ch}
+.lvls{display:flex;flex-wrap:wrap;gap:8px}
+.lv{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:8px 16px;min-height:44px;font-weight:800;text-align:left}
+.lv small{display:block;font-weight:600;color:var(--soft);font-size:13.5px}
+.lv.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.lv.on small{color:inherit;opacity:.8}
+.dif{display:inline-block;border-radius:10px;padding:1px 9px;font-weight:800;font-size:13.5px;background:#fff;color:#1d2a30;margin-bottom:2px}
+.dif-medium{background:#1d2a30;color:#fff}
+.dif-hard{background:#c8382b;color:#fff}
+.coms{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.com{text-align:left;border:3px solid transparent;border-radius:18px;padding:14px;color:#1d2a30;display:flex;flex-direction:column;gap:6px}
+.com:hover,.com:focus-visible{border-color:#1d2a30}
+.com h3{font-size:24px}
+.com p{margin:0;font-size:14.5px;line-height:1.35}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0 0 16px;padding:0;list-style:none;counter-reset:s}
+.how li{background:var(--chip);border-radius:14px;padding:10px 12px;font-size:15px;font-weight:600}
+.how li b{display:block;font:600 17px Fredoka,sans-serif}
+.ev{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:start;margin-bottom:12px}
+.ev .big{width:72px;height:72px;border-radius:18px;display:grid;place-items:center}
+.ev .big svg{width:46px;height:46px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--chip);border-radius:14px;padding:12px}
+.stat b{display:block;font:600 26px Fredoka,sans-serif;white-space:nowrap}
+.stat span{font-size:14px;color:var(--soft);font-weight:700}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+td.n{text-align:right;white-space:nowrap}
+.who2{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.who2 label{flex:1 1 200px;font-weight:800;display:grid;gap:4px}
+.who2 input{font:16px Nunito,sans-serif;border:2px solid var(--line);border-radius:12px;padding:9px 10px;background:transparent;color:var(--ink);min-height:44px}
+.card textarea{width:100%;min-height:110px;font:16px Nunito,sans-serif;border:2px solid var(--line);border-radius:12px;padding:10px;background:transparent;color:var(--ink)}
+.card ol{padding-left:20px;margin:6px 0 10px}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.top{padding-block:10px}.bud{margin-left:0}.vh h2{font-size:23px}}
+.glow{animation:pulse 2.4s ease-in-out infinite}
+.flow{stroke-dasharray:6 8;animation:run 1s linear infinite}
+@keyframes pulse{50%{opacity:.45}}
+@keyframes run{to{stroke-dashoffset:-14}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}.glow,.flow{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Power <span>Moja</span> Island</h1>
+  <div class="who" id="who">Choose a community to start</div>
+  <div class="bud" id="budBox">
+    <div class="row"><span id="budLbl">Money</span><span id="budLeft"></span></div>
+    <div class="meter"><i id="budBar" style="width:0"></i></div>
+  </div>
+</header>
+
+<main class="game">
+  <div class="mapbox"><svg id="map" viewBox="150 190 660 600" role="img" aria-label="Map of Moja Island showing communities, build sites, villages and power lines"></svg><div class="hint" id="hint"></div></div>
+  <section class="panel" id="panel" aria-live="polite"></section>
+</main>
+
+<section class="facts">
+  <h2>Energy fact cards</h2>
+  <div class="fgrid" id="facts"></div>
+  <p style="font-size:14px;opacity:.85;margin-top:14px">Fact card wording, outputs, communities and map follow the Moja Island cards by Practical Action (practicalaction.org/education). Prices in Moja dollars (M$) are made up for this game so you can compare options.</p>
+</section>
+
+<div class="ov" id="start"><div class="card">
+  <h2>Power Moja Island</h2>
+  <p>Moja Island is off the coast of East Africa. It has no mains electricity, so its 1,450 people use kerosene lamps, candles and wood. The government will pay for small renewable power schemes in one community. That's your job.</p>
+  <ol class="how">
+    <li><b>1. Build</b>Tap a build site on the map and choose an energy source that suits the land there.</li>
+    <li><b>2. Connect</b>Drag a power line from your energy source to a village. Longer lines cost more.</li>
+    <li><b>3. Light every village</b>Give all five villages enough electricity without running out of money.</li>
+    <li><b>4. Survive the seasons</b>Storms, calm weeks and droughts will test your plan. Fix problems as they come.</li>
+  </ol>
+  <h3 style="margin-bottom:10px">Choose a level</h3>
+  <div class="lvls" id="lvls" role="radiogroup" aria-label="Level"></div>
+  <p class="small" id="lvabout" style="margin-top:8px"></p>
+  <p class="small">Harder choices earn a score bonus: Medium level ×1.15, Hard level ×1.3; medium community ×1.05, hard community ×1.1.</p>
+  <h3 style="margin:16px 0 10px">Choose your community</h3>
+  <div class="coms" id="coms"></div>
+</div></div>
+
+<div class="ov" id="pop"><div class="card" id="popc"></div></div>
+<button class="mus" id="mus" aria-pressed="false" aria-label="Background music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="6.5" cy="18" r="2.8" fill="currentColor"/><circle cx="17.5" cy="16" r="2.8" fill="currentColor"/></svg><span id="musl">Music off</span><span class="bars"><i></i><i></i><i></i></span></button>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const T={
+ solar:{n:'Solar panels',unit:'set of panels',d:5,c:2500,need:[],env:5,col:'#ffd23f',why:'Works anywhere the sun shines',
+  p:'Solar cells transfer light energy directly into electricity. (Solar panels can also heat water.)',plus:'The sun’s energy is freely available whenever the sun is shining. Can go on any site.',minus:'Needs continuous sunshine, unless the energy is stored in batteries. Solar cells are expensive to buy.',imp:'Some impact, as solar cells may need a large area.'},
+ wind:{n:'Wind turbines',unit:'pair of turbines',d:15,c:6000,need:['hill','coast'],env:3,col:'#bfe6f2',why:'Needs a windy hill or coast',
+  p:'The wind turns blades which drive a turbine, which drives the generator to produce electricity.',plus:'Whenever the wind blows, energy is provided.',minus:'A large number of turbines are needed for a high amount of energy. Only works well in windy places (mountains or offshore).',imp:'Some impact from installing wind turbines.'},
+ hydro:{n:'Hydroelectric plant',unit:'plant',d:40,c:10000,need:['river'],env:3,col:'#7cc4ff',why:'Needs a river in hilly land',
+  p:'Falling water is diverted from a river to turn a waterwheel or turbine, which drives the generator.',plus:'If there is a good rain supply, there will always be water to produce energy.',minus:'Only suitable for hilly areas with rivers.',imp:'Diverting rivers may upset the ecology of the area or the fertility of the land around it.'},
+ geo:{n:'Geothermal plant',unit:'plant',d:20,c:8000,need:['geothermal'],env:3,col:'#ff9e6b',why:'Needs hot springs underground',
+  p:'Underground water is heated by hot rocks in the Earth. The steam turns turbines which power generators.',plus:'It is free and available day and night.',minus:'Only available in certain parts of the world. Sometimes poisonous gases are given off.',imp:'Some impact from installing the equipment that directs steam to the turbines.'},
+ tidal:{n:'Tidal barrage',unit:'barrage',d:25,c:14000,need:['estuary'],env:2,col:'#4fb3a9',why:'Needs a river estuary',
+  p:'A barrage is placed across the mouth of an estuary. Tidal water passes through holes in it and drives a turbine.',plus:'Whenever there are tides, energy is provided.',minus:'Barrages are expensive to build.',imp:'The barrier changes how the tide flows, and so the movement of nutrients and living things.'},
+ wave:{n:'Wave buoys',unit:'group of 10 buoys',d:10,c:4500,need:['coast'],env:5,col:'#9fd8ff',why:'Needs a coast with big waves',
+  p:'Buoys in the sea turn wave movement into up-and-down movement that drives a turbine.',plus:'Whenever there are waves, energy is provided.',minus:'A large number of buoys are needed to make enough electricity. Only works where there are big waves.',imp:'Minimal, except when there are many buoys in the water.'},
+ biomass:{n:'Biomass plant',unit:'plant',d:25,c:6000,need:['crops','forest'],env:1,col:'#9ccf5a',why:'Needs crops or forest to burn',burn:1,
+  p:'Solid organic materials (wood, dung, sugar cane) are burned. The heat makes steam to drive a generator.',plus:'Plants are renewable: they can be grown continuously.',minus:'Burning produces carbon dioxide and other pollutants.',imp:'Pollution caused by burning.'},
+ biogas:{n:'Biogas plant',unit:'plant',d:20,c:4500,need:['livestock','crops'],env:2,col:'#c9a36b',why:'Needs animal dung or crop waste',burn:1,
+  p:'Plants and animal manure rot in a tank. The methane gas made is burned to make steam that drives a generator.',plus:'Uses natural waste products.',minus:'Burning produces carbon dioxide and other pollutants.',imp:'Pollution caused by burning.'}
+};
+const IC={
+ solar:'<rect x="3" y="6" width="18" height="11" rx="1.5" fill="#1f3f73"/><path d="M3 11.5h18M9 6v11M15 6v11" stroke="#8fc1ff" stroke-width="1.2"/><path d="M12 17v4M8 21h8" stroke="#1d2a30" stroke-width="2"/>',
+ wind:'<path d="M12 11v11" stroke="#1d2a30" stroke-width="2"/><circle cx="12" cy="10" r="1.8" fill="#1d2a30"/><path d="M12 10 12 1.5M12 10 4.6 14.3M12 10 19.4 14.3" stroke="#1d2a30" stroke-width="2.2" stroke-linecap="round"/>',
+ hydro:'<path d="M12 2C8 8 6 11 6 14.5a6 6 0 0 0 12 0C18 11 16 8 12 2Z" fill="#1d6fb8"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5" stroke="#fff" stroke-width="1.6" fill="none"/>',
+ geo:'<path d="M3 20h18" stroke="#1d2a30" stroke-width="2.4"/><path d="M7 17c-2-3 2-4 0-8M12 17c-2-3 2-4 0-8M17 17c-2-3 2-4 0-8" stroke="#b73b12" stroke-width="2" fill="none" stroke-linecap="round"/>',
+ tidal:'<rect x="9" y="4" width="6" height="16" fill="#1d2a30"/><path d="M1 12c2-2 4-2 6 0M17 15c2-2 4-2 6 0" stroke="#0b5d56" stroke-width="2" fill="none"/>',
+ wave:'<path d="M2 16c3-3 5-3 7 0s4 3 7 0 5-3 6 0" stroke="#145a8a" stroke-width="2.2" fill="none"/><circle cx="12" cy="10" r="3.5" fill="#e8492f"/><path d="M12 6.5V3" stroke="#1d2a30" stroke-width="1.8"/>',
+ biomass:'<path d="M5 20C5 11 11 5 20 4c-1 9-6 15-15 16Z" fill="#3c7d22"/><path d="M5 20 14 11" stroke="#fff" stroke-width="1.5"/>',
+ biogas:'<path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-6 2 1 3 3 3 5 1-1 1-3 0-10Z" fill="#e2731c"/>',
+ battery:'<rect x="4" y="7" width="15" height="11" rx="2" fill="none" stroke="#1d2a30" stroke-width="2"/><rect x="19" y="10" width="2" height="5" fill="#1d2a30"/><path d="M12 8.5 9 13h3l-1 3.5 3.5-5h-3z" fill="#2f8f46"/>',
+ calm:'<path d="M3 9h12M3 13h16M3 17h9" stroke="#5b6b70" stroke-width="2.2" stroke-linecap="round"/>',
+ storm:'<path d="M6 13a4 4 0 0 1 1-8 5 5 0 0 1 9 1 3.5 3.5 0 0 1 1 7Z" fill="#5b6b70"/><path d="M12 13 9 18h3l-2 4" stroke="#ffc928" stroke-width="2" fill="none"/>',
+ cloudy:'<path d="M6 15a4 4 0 0 1 1-8 5 5 0 0 1 9 1 3.5 3.5 0 0 1 1 7Z" fill="#8896a0"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3" stroke="#1d6fb8" stroke-width="2"/>',
+ drought:'<circle cx="12" cy="8" r="4" fill="#ff9e2c"/><path d="M3 20h18M6 17l3-3 3 3 3-3 3 3" stroke="#8a5a2b" stroke-width="2" fill="none"/>',
+ boom:'<path d="M3 20v-7l4-4 4 4v7ZM13 20v-9l4-4 4 4v9Z" fill="#1d2a30"/><path d="M12 3v5M9.5 5.5h5" stroke="#2f8f46" stroke-width="2"/>',
+ clinic:'<rect x="4" y="7" width="16" height="13" fill="#1d2a30"/><path d="M12 9.5v6M9 12.5h6" stroke="#fff" stroke-width="2.2"/>',
+ leak:'<path d="M3 20h18" stroke="#1d2a30" stroke-width="2.4"/><circle cx="9" cy="11" r="4" fill="#a7c957" opacity=".8"/><circle cx="15" cy="8" r="4.5" fill="#a7c957" opacity=".8"/>',
+ bolt:'<path d="M13 2 5 14h6l-2 8 9-13h-6z" fill="#ffc928" stroke="#1d2a30" stroke-width="1.2"/>',
+ sunny:'<circle cx="12" cy="12" r="5" fill="#ffc928"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" stroke="#e29a00" stroke-width="2"/>',
+ disease:'<path d="M4 14c0-4 3-6 7-6h4l3-3v5c2 1 3 2 3 4v3H4Z" fill="#8a6a4a"/><circle cx="18" cy="6" r="4" fill="#c8382b"/><path d="M18 4v4M16 6h4" stroke="#fff" stroke-width="1.5"/>',
+ fire:'<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 1 3 3 4 0-3-1-6 0-9Z" fill="#e8492f"/><path d="M12 13c1 2 3 3 3 5a3 3 0 0 1-6 0c0-1 1-2 1-3 1 1 2 1 2-2Z" fill="#ffc928"/>',
+ bumper:'<path d="M8 21V6M12 21V3M16 21V7" stroke="#3c7d22" stroke-width="2.5"/><path d="M8 9l-3-2M12 7l3-2M16 11l3-2" stroke="#3c7d22" stroke-width="2"/>'
+};
+const svgI=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const SITE={hill:'Windy hills',river:'River',livestock:'Goats & cattle',coast:'Coast with big waves',forest:'Rainforest',crops:'Sugar cane & crops',estuary:'Estuary',geothermal:'Hot springs'};
+const C={
+ Ericas:{diff:'easy',why:'Two good river sites for hydro make steady power easier.',col:'#e0a060',where:'Live in the south of the island',geo:'Mountainous area',people:300,each:20,budget:{easy:60000,medium:44500,hard:35500},live:'Livestock farmers. They keep goats and cattle.',
+  v:[['E1','',275,537],['E2','',265,620],['E3','',335,657],['E4','',545,660],['E5','',643,565]],
+  s:[['West coast',228,580,['coast']],['Western peaks',318,512,['hill']],['Lake stream',306,622,['river','hill']],['Rainforest',262,715,['forest','livestock']],['Southern lake',478,708,['river','hill','livestock']],['East slopes',676,610,['hill','livestock']]]},
+ Sandis:{diff:'medium',why:'The most homes to power (200), spread across the mainland and a large island.',col:'#f0cc4a',where:'Live in the north-east, including the large island off the coast',geo:'Partly mountainous, partly fertile',people:450,each:40,budget:{easy:110000,medium:91000,hard:72500},live:'Livestock farmers. Goats and cattle are kept in the mountains. Crops, including sugar cane, grow on the fertile land.',
+  v:[['S1','',603,333],['S2','',710,312],['S3','',603,463],['S4','',500,262],['S5','',706,412]],
+  s:[['Island hills',452,298,['hill','coast']],['North coast',655,300,['coast']],['River valley',632,392,['river','hill']],['Cane fields',540,402,['crops']],['Eastern highlands',678,472,['hill','livestock']],['East shore',738,365,['coast']]]},
+ Hankis:{diff:'hard',why:'Flat land with no rivers or hot springs, so most power depends on wind, waves and crops.',col:'#a5d46a',where:'Live in the north-west, including the smaller island off the coast',geo:'Flat and fertile',people:300,each:20,budget:{easy:62000,medium:55500,hard:44500},live:'Grow a variety of crops, mainly sugar cane, on the mainland and the smaller island. Sea fishing is the main industry.',
+  v:[['H1','',250,343],['H2','',332,343],['H3','',293,413],['H4','',293,462],['H5','',412,408]],
+  s:[['Island shore',275,292,['coast']],['Riverside fields',262,385,['crops']],['West bay',236,436,['coast']],['Cane fields',352,422,['crops']],['North shore',380,360,['coast']]]},
+ Moodis:{diff:'medium',why:'Hot springs help, but the flat land has no hydro sites.',col:'#78d0c4',where:'Live in the centre and north, around the estuary',geo:'Mostly low-lying, flat and fertile, with geothermal springs in the south',people:400,each:25,budget:{easy:76000,medium:66000,hard:52000},live:'Grow a wide variety of crops and fish in the river estuary.',
+  v:[['M1','',500,447],['M2','',447,432],['M3','',470,512],['M4','',448,588],['M5','',578,565]],
+  s:[['Estuary mouth',470,380,['estuary']],['North shore',540,412,['coast']],['West farms',395,500,['crops']],['East farms',530,530,['crops']],['Hot springs',380,588,['geothermal']],['Steam vents',412,630,['geothermal']]]}
+};
+const EV={
+ calm:{t:'Still, calm weeks',m:{wind:0,wave:.4},txt:'Hardly any wind for weeks. Wind turbines stand still and the sea is flat, so wave buoys make little power.'},
+ storm:{t:'Tropical storm',m:{wind:0,wave:0,solar:.5},dmg:['wind','wave'],txt:'The wind is too strong! Turbines shut down to stop them spinning apart, and buoys are thrown about. Some are damaged and need repairing.'},
+ cloudy:{t:'Cloudy, rainy season',m:{solar:.4,hydro:1.25},txt:'Thick cloud and heavy rain all season. Solar panels make less than half their usual power, but the rivers are full.'},
+ drought:{t:'Drought',m:{hydro:.4,biomass:.5,biogas:.75},txt:'Very little rain. Rivers run low and crops fail, so there is less fuel to burn.'},
+ leak:{t:'Gas leak',m:{geo:0},dmg:['geo'],txt:'Poisonous gas leaks from the geothermal plant. It is shut down until it is repaired.'},
+ boom:{t:'More families arrive',grow:1,txt:'People hear about the new electricity and move to your community. From next season every village has {g} more homes to power.'},
+ clinic:{t:'A new health clinic',clinic:1,txt:'A health clinic is being built. From next season it needs as much power as {c} homes.'},
+ bolt:{t:'Lightning strike',line:1,txt:'Lightning hits a power line and breaks it. That village loses power from it until the line is repaired.'},
+ sunny:{t:'Long sunny spell',good:1,m:{solar:1.2},txt:'Clear skies all season. Solar panels make extra power.'},
+ bumper:{t:'Bumper harvest',good:1,m:{biomass:1.2,biogas:1.2},txt:'Crops grow brilliantly, so there is plenty of waste to burn.'},
+ cyclone:{t:'Cyclone',m:{wind:0,wave:0,solar:.3,tidal:.6},dmg:['wind','wave','solar'],line:1,txt:'A powerful cyclone hits the island. Turbines and buoys shut down, thick cloud blocks the sun, and flying debris damages equipment and a power line.'},
+ disease:{t:'Animal sickness',m:{biogas:.3},txt:'A sickness spreads through the goats and cattle. Many animals are kept indoors or sold, so there is much less dung for biogas.'},
+ fire:{t:'Forest fire',m:{biomass:.3,solar:.8},txt:'A dry-season fire burns part of the rainforest and fields. There is little fuel for biomass, and smoke dims the sun.'},
+ silt:{t:'Mud in the estuary',m:{tidal:.4,hydro:.7},dmg:['tidal'],txt:'Floods wash mud down the rivers. It builds up behind the tidal barrage and clogs water intakes, so they make less power.'}
+};
+const LC={
+ easy:{n:6,grant:.15,k:.6,dmg:1,grow:5,clinic:10,fix:.25,dbl:0,good:1,extra:[],about:'Lots of money and milder problems over 3 years. A sensible plan should keep about 90 to 95% of homes lit.'},
+ medium:{n:6,grant:.12,k:2.5,dmg:2,grow:5,clinic:10,fix:.3,dbl:4,good:0,extra:['disease'],about:'Less money and tougher problems. Storms damage more, and several seasons bring two problems at once. Aim to keep about 75% of homes lit.'},
+ hard:{n:8,grant:.14,k:3,dmg:3,grow:5,clinic:10,fix:.3,dbl:7,bat:6,good:0,extra:['disease','fire','cyclone','silt'],about:'A tight budget and 4 years of harsh problems, including cyclones, with two problems almost every season. Batteries hold less. Keeping two thirds of homes lit is a good result.'}
+};
+const cfg=()=>LC[S.lvl||'easy'];
+const batD=()=>cfg().bat||BAT.d;
+const CLASH=[['calm','storm','cyclone'],['cloudy','drought','fire','sunny'],['storm','cyclone'],['silt','drought']];
+const nSeasons=()=>cfg().n;
+const evKeys=e=>Array.isArray(e)?e:[e];
+const evTitle=e=>evKeys(e).map(k=>EV[k].t).join(' + ');
+const evTxt=k=>EV[k].txt.replace('{g}',cfg().grow).replace('{c}',cfg().clinic);
+const SEASONS=['Dry season, year 1','Wet season, year 1','Dry season, year 2','Wet season, year 2','Dry season, year 3','Wet season, year 3','Dry season, year 4','Wet season, year 4'];
+const RULE=2,LINE=12,BAT={c:3000,d:10,max:3},$=id=>document.getElementById(id),fmt=n=>'M$'+Math.round(n).toLocaleString('en-GB');
+let S={com:null},LVL='easy';
+const LV={easy:'Easy',medium:'Medium',hard:'Hard'};
+const MULT={lvl:{easy:1,medium:1.15,hard:1.3},com:{easy:1,medium:1.05,hard:1.1}};
+const bud=()=>C[S.com].budget[S.lvl||'easy'];
+const save=()=>{try{localStorage.setItem('moja3',JSON.stringify(S))}catch(e){}};
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2800)};
+const allowed=(k,f)=>!T[k].need.length||T[k].need.some(s=>f.includes(s));
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const lineCost=(si,vi)=>{const c=C[S.com];return Math.max(500,Math.round(dist(c.s[si].slice(1),c.v[vi].slice(2))*LINE/100)*100)};
+const spend=(n,what)=>{if(n>S.money){toast(`Not enough money for ${what}. You have ${fmt(S.money)}.`);return false}S.money-=n;S.spent+=n;return true};
+const burns=()=>S.st.reduce((a,x)=>a+(x&&T[x.k].burn?x.u:0),0);
+
+function alloc(m={}){
+ const c=C[S.com],out=S.st.map(x=>x&&!x.broken?Math.floor(x.u*T[x.k].d*(m[x.k]??1)):0),need=S.dem.slice(),got=need.map(()=>0),flow=S.L.map(()=>0);
+ const live=S.L.map((l,i)=>[l,i]).filter(([l])=>!l.broken);
+ const order=S.st.map((_,i)=>i).sort((a,b)=>live.filter(([l])=>l.s===a).length-live.filter(([l])=>l.s===b).length);
+ for(const s of order){
+  const ls=live.filter(([l])=>l.s===s).sort((a,b)=>(need[b[0].v]-got[b[0].v])-(need[a[0].v]-got[a[0].v]));
+  for(const [l,i] of ls){const g=Math.max(0,Math.min(out[s],need[l.v]-got[l.v]));got[l.v]+=g;out[s]-=g;flow[i]=g}
+ }
+ return{got,flow,spare:out};
+}
+const lit=a=>S.dem.map((d,i)=>a.got[i]>=d);
+
+function drawMap(){
+ const land='M332,298 L448,408 L458,408 L470,492 L478,408 L492,408 L560,345 L645,298 L725,284 L730,330 L712,420 L718,520 L692,640 L696,700 L642,762 L520,773 L380,768 L250,753 L238,700 L218,620 L222,520 L214,470 L232,440 L262,395 L300,332Z';
+ const isl1='M205,298 L298,266 L302,322 L270,422 L232,400 L214,350Z',isl2='M414,262 L470,222 L552,204 L548,256 L502,322 L440,332Z';
+ const reg={Hankis:'140,180 410,180 420,380 452,425 350,462 230,478 140,487',Sandis:'410,180 820,180 820,515 690,515 600,495 520,460 452,425 420,380',
+  Moodis:'452,425 520,460 600,495 690,515 655,525 615,590 560,640 440,645 360,625 335,560 345,465 350,462',
+  Ericas:'140,487 230,478 345,465 335,560 360,625 440,645 560,640 615,590 655,525 690,515 820,515 820,800 140,800'};
+ const lab={Hankis:[340,395],Moodis:[520,490],Sandis:[655,440],Ericas:[470,740]};
+ const sel=n=>!S.com||S.com===n;
+ const U='M300,432 C250,520 248,690 335,708 L565,712 C668,700 690,560 682,330';
+ let h=`<defs><clipPath id="ic"><path d="${land}"/><path d="${isl1}"/><path d="${isl2}"/></clipPath><clipPath id="ml"><path d="${land}"/></clipPath>
+ <pattern id="rf" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#e9efd9"/><circle cx="2" cy="2" r="1.1" fill="#4f6b3a"/><circle cx="6.5" cy="6" r="1" fill="#4f6b3a"/></pattern>
+ <pattern id="hl" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#e8ece9"/><rect y="4" width="8" height="3" fill="#b9c0bd"/></pattern>
+ <radialGradient id="gl"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#ffc928" stop-opacity="0"/></radialGradient></defs>`;
+ h+=`<g transform="translate(6,9)" fill="#0005"><path d="${land}"/><path d="${isl1}"/><path d="${isl2}"/></g>`;
+ h+=`<g fill="#cfe38a" stroke="#f3e3b5" stroke-width="6" stroke-linejoin="round"><path d="${land}"/><path d="${isl1}"/><path d="${isl2}"/></g>`;
+ h+=`<g clip-path="url(#ml)" fill="none"><path d="${U}" stroke="url(#rf)" stroke-width="120"/><path d="${U}" stroke="url(#hl)" stroke-width="62"/></g>`;
+ h+=`<path d="M455,262 L492,244 L526,232 L520,256 L492,290 L462,292Z" fill="url(#rf)"/><path d="M470,266 L500,252 L512,256 L490,280 L472,280Z" fill="url(#hl)"/>`;
+ h+=`<g fill="#3c3f42"><path d="M268,522 L288,508 L302,600 L284,606Z"/><path d="M280,652 C330,646 420,668 462,688 L456,704 C400,700 320,688 282,670Z"/><path d="M520,674 C562,652 602,622 630,600 L642,616 C612,652 572,690 524,692Z"/><path d="M664,360 L682,350 L676,450 L662,444Z"/></g>`;
+ h+=`<ellipse cx="392" cy="602" rx="58" ry="22" transform="rotate(-18 392 602)" fill="#fff" stroke="#d9d0c0"/>`;
+ h+=`<g fill="none" stroke="#2a8fd0" stroke-width="3.5" stroke-linecap="round"><path d="M470,512 C430,530 380,545 350,575 C330,595 318,612 310,628"/><path d="M470,512 C466,560 472,620 478,678"/><path d="M470,512 C520,535 560,555 578,565 C600,578 625,590 642,592"/><path d="M612,300 C604,330 612,352 638,382 C652,410 656,450 650,500"/><path d="M724,388 C708,410 700,440 690,470 M668,488 L720,470"/><path d="M362,334 C350,370 338,400 322,436 M336,408 C345,416 356,420 364,420"/><path d="M262,548 C248,552 236,556 224,560"/><path d="M268,640 C258,670 252,700 256,745"/><path d="M600,690 C594,712 592,735 600,760"/></g>`;
+ h+=`<g fill="#2a8fd0"><path d="M450,408 L492,408 L472,492 L464,492Z"/><ellipse cx="310" cy="632" rx="12" ry="9"/><ellipse cx="480" cy="682" rx="22" ry="9"/></g>`;
+ h+=`<g clip-path="url(#ic)">`+Object.entries(reg).map(([n,p])=>`<polygon points="${p}" fill="${sel(n)?C[n].col:'#ffffff'}" opacity="${sel(n)?(S.com?.28:.18):.45}"/>`).join('')+`</g>`;
+ h+=`<g fill="none" stroke="#1d2a30" stroke-width="3" stroke-dasharray="9 7" opacity=".75"><path d="M410,200 L420,380 L452,425 M155,487 L230,478 L350,462 L452,425 L520,460 L600,495 L690,515 L800,515 M350,462 L345,465 L335,560 L360,625 L440,645 L560,640 L615,590 L655,525 L690,515"/></g>`;
+ h+=Object.entries(lab).filter(([n])=>n!==S.com).map(([n,[x,y]])=>`<text x="${x}" y="${y}" text-anchor="middle" class="lbl" style="font-size:17px;opacity:.9">The ${n}</text>`).join('');
+ h+=`<text x="165" y="214" style="font:700 14px Nunito;fill:#ffffffaa">Indian Ocean</text><g transform="translate(780,720)"><path d="M0,-16 6,4 0,0 -6,4Z" fill="#fff"/><text y="20" text-anchor="middle" style="font:700 13px Nunito;fill:#fff">N</text></g>`;
+ if(S.com){
+  const c=C[S.com],a=alloc(),L=lit(a);
+  h+=S.L.map((l,i)=>{const s=c.s[l.s],v=c.v[l.v],p=`M${s[1]},${s[2]} L${v[2]},${v[3]}`;
+   return l.broken?`<path d="${p}" stroke="#c8382b" stroke-width="4" stroke-dasharray="4 6"/>`:`<path d="${p}" stroke="#1d2a30" stroke-width="6" stroke-linecap="round" opacity=".55"/><path class="${a.flow[i]?'flow':''}" d="${p}" stroke="${a.flow[i]?'#ffc928':'#cfd6d8'}" stroke-width="3" stroke-linecap="round"/>`}).join('');
+  h+=`<line id="drag" stroke="#ffc928" stroke-width="4" stroke-dasharray="6 6" visibility="hidden"/>`;
+  h+=c.s.map((s,i)=>{const b=S.st[i],sel=S.sel.t==='s'&&S.sel.i===i;
+   return `<g class="site ${b?'built':''}" tabindex="0" role="button" data-s="${i}" aria-label="${s[0]}${b?', '+T[b.k].n:', empty build site'}" transform="translate(${s[1]},${s[2]})"><title>${s[0]}</title>
+   ${b?`<rect class="pad" x="-17" y="-17" width="34" height="34" rx="9" fill="${b.broken?'#c8382b':T[b.k].col}" stroke="${sel?'#fff':'#1d2a30'}" stroke-width="${sel?4:2}"/><g transform="translate(-12,-12)">${IC[b.k]}</g>${b.u>1?`<circle cx="16" cy="-16" r="9" fill="#1d2a30"/><text x="16" y="-12" text-anchor="middle" style="font:700 12px Nunito;fill:#fff">${b.u}</text>`:''}${b.broken?'<text y="32" text-anchor="middle" class="lbl">broken</text>':''}`
+   :`<circle class="pad" r="14" fill="#ffffffcc" stroke="${sel?'#fff':'#1d2a30'}" stroke-width="${sel?4:2}" stroke-dasharray="${sel?'':'4 3'}"/><path d="M-6,0h12M0,-6v12" stroke="#1d2a30" stroke-width="2.5"/>`}</g>`}).join('');
+  h+=c.v.map((v,i)=>{const ok=L[i],sel=S.sel.t==='v'&&S.sel.i===i;return `<g class="vil" tabindex="0" role="button" data-v="${i}" aria-label="Village ${v[0]}, ${ok?'lit':'not enough power'}" transform="translate(${v[2]},${v[3]})">
+   ${ok?'<circle class="glow" r="30" fill="url(#gl)"/>':''}
+   <circle class="ring" r="16" fill="${ok?'#ffc928':'#56656b'}" stroke="${sel?'#fff':'#1d2a30'}" stroke-width="${sel?4:2}"/>
+   <path d="M-9,5 -9,-2 -5,-6 -1,-2 -1,5Z M1,5 1,-3 5,-7 9,-3 9,5Z" fill="${ok?'#3a2a00':'#d9e1e3'}"/>
+   <text y="-21" text-anchor="middle" class="lbl">${v[0]}</text></g>`}).join('');
+ }
+ $('map').innerHTML=h;
+ let vb='150 190 660 600';
+ if(S.com){const c=C[S.com],xs=c.v.map(v=>v[2]).concat(c.s.map(x=>x[1])),ys=c.v.map(v=>v[3]).concat(c.s.map(x=>x[2]));
+  let x0=Math.min(...xs)-45,x1=Math.max(...xs)+45,y0=Math.min(...ys)-50,y1=Math.max(...ys)+40,w=x1-x0,hh=y1-y0;
+  if(w<hh*1.3){const d=hh*1.3-w;x0-=d/2;w+=d}else if(hh<w/1.6){const d=w/1.6-hh;y0-=d/2;hh+=d}
+  vb=`${Math.round(x0)} ${Math.round(y0)} ${Math.round(w)} ${Math.round(hh)}`}
+ $('map').setAttribute('viewBox',vb);
+ $('hint').textContent=!S.com?'':S.st.some(Boolean)?'Drag from an energy source to a village to build a power line.':'Tap a + build site to start.';
+}
+
+function seasonBox(a){
+ const c=C[S.com],n=lit(a).filter(Boolean).length;
+ if(S.season>=nSeasons())return `<div class="season"><b>All seasons played</b><button class="btn" id="final">See final report</button></div>`;
+ if(S.season<0)return `<div class="season"><span>${n}/5 villages lit. Light them all to start the seasons.</span>${n===5?'<button class="btn" id="go">Start year 1</button>':''}</div>`;
+ if(n<5)return `<div class="season" style="background:#ffd9d4"><div><b>${SEASONS[S.season]}</b> <span>(season ${S.season+1} of ${nSeasons()})</span><br><span><b>${5-n} village${n===4?' is':'s are'} in the dark.</b> Power every village before you can play the next season: repair damage, add energy, build power lines or move them.</span></div>${S.money<2500?`<button class="btn red" id="loan">Emergency loan +${fmt(loanAmt())}</button><span style="flex-basis:100%;font-size:13.5px">Out of money? A loan costs ${LOANPTS} points off your final score.</span>`:''}</div>`;
+ return `<div class="season"><div><b>${SEASONS[S.season]}</b> <span>(season ${S.season+1} of ${nSeasons()})</span><br><span>All villages lit. Get ready, then play the season. You get ${fmt(grant())} each season.</span></div><button class="btn" id="go">Play season</button></div>`;
+}
+const LOANPTS=3,loanAmt=()=>Math.round(bud()*.15/500)*500;
+const grant=()=>Math.round(bud()*cfg().grant/500)*500;
+
+function render(){
+ drawMap();
+ if(!S.com){$('panel').innerHTML='<h2>Pick a community to begin</h2>';$('budBox').style.visibility='hidden';return}
+ const c=C[S.com],a=alloc(),L=lit(a);
+ $('budBox').style.visibility='visible';
+ $('who').textContent=`${LV[S.lvl||'easy']} level · The ${S.com} (${LV[C[S.com].diff].toLowerCase()} community): ${S.dem.reduce((x,y)=>x+y,0)} homes in 5 villages`;
+ $('budLbl').textContent=`Money left`;
+ $('budLeft').textContent=fmt(S.money);
+ $('budBar').style.width=Math.max(0,Math.min(100,S.money/bud()*100))+'%';
+ let h=seasonBox(a)+`<div class="vtabs">${c.v.map((x,i)=>`<button class="tab ${S.sel.t==='v'&&i===S.sel.i?'on':''} ${L[i]?'ok':''}" data-v="${i}">${x[0]}</button>`).join('')}</div>`;
+ if(S.sel.t==='v'){
+  const i=S.sel.i,v=c.v[i],got=a.got[i],need=S.dem[i],ls=S.L.map((l,j)=>[l,j]).filter(([l])=>l.v===i),bt=S.bat[i]||0;
+  h+=`<div class="vh"><h2>Village ${v[0]}</h2><p>${need} homes</p></div>
+  <div class="pw ${L[i]?'ok':''}"><div class="row"><span>Electricity</span><b>${got} / ${need} homes ${L[i]?'lit ✓':''}</b></div><div class="meter"><i style="width:${Math.min(100,got/need*100)}%"></i></div></div>
+  <h3>Power lines in</h3><div class="list">${ls.length?ls.map(([l,j])=>{const s=S.st[l.s];return `<div class="t"><div class="ic" style="background:${T[s.k].col}">${svgI(s.k)}</div><div><b>${c.s[l.s][0]}</b><small>${l.broken?'Broken by lightning':`${T[s.k].n} · sending ${a.flow[j]} homes' worth`}</small></div><div class="ctr">${l.broken?`<button class="btn red" style="width:auto;border-radius:12px;font-size:15px" data-fixl="${j}">Repair ${fmt(500)}</button>`:''}<button class="x" data-cut="${j}" aria-label="Remove line">×</button></div></div>`}).join(''):'<p class="small">No power lines yet. Build an energy source, then drag a line from it to this village.</p>'}</div>
+  <div class="t"><div class="ic" style="background:#cdeed6">${svgI('battery')}</div><div><b>Battery bank</b><small>Keeps ${batD()} homes lit when bad weather cuts the power · ${fmt(BAT.c)}</small></div><div class="ctr"><button data-bat="-1" aria-label="Remove battery" ${bt?'':'disabled'}>−</button><span>${bt}</span><button data-bat="1" aria-label="Add battery">+</button></div></div>`;
+ }else{
+  const i=S.sel.i,s=c.s[i],b=S.st[i],ls=S.L.filter(l=>l.s===i);
+  h+=`<div class="vh"><h2>${s[0]}</h2><p>Build site</p></div><div class="chips">${s[3].map(f=>`<span class="chip">${SITE[f]}</span>`).join('')}</div>`;
+  if(b){
+   const out=b.broken?0:b.u*T[b.k].d,used=ls.length?out-a.spare[i]:0;
+   h+=`<div class="t"><div class="ic" style="background:${T[b.k].col}">${svgI(b.k)}</div><div><b>${T[b.k].n}</b><small>${b.u} × ${T[b.k].unit} · powers ${out} homes · ${fmt(T[b.k].c)} each</small></div><div class="ctr"><button data-u="-1" aria-label="Remove one">−</button><span>${b.u}</span><button data-u="1" aria-label="Add one" ${b.u>=3?'disabled':''}>+</button></div></div>
+   ${b.broken?`<p class="warn">Damaged and making no power. <button class="btn red" data-fix="${i}">Repair for ${fmt(fixCost(b))}</button></p>`:''}
+   <div class="pw"><div class="row"><span>Being used</span><b>${used} of ${out} homes</b></div><div class="meter"><i style="width:${out?used/out*100:0}%"></i></div></div>
+   <p class="small">${ls.length?`Connected to ${ls.map(l=>c.v[l.v][0]).join(', ')}.`:'<b>Not connected yet.</b>'} Drag from this site to a village on the map, or tap <b>Connect</b>.</p>
+   <div class="acts"><button class="btn sun" id="conn">${S.conn===i?'Now tap a village…':'Connect to a village'}</button><button class="btn alt" id="demo">Knock it down</button></div>
+   <p class="small">Knocking it down gives no money back.</p>`;
+  }else{
+   h+=`<div class="list">${Object.keys(T).map(k=>{const t=T[k],ok=allowed(k,s[3]);return `<div class="t ${ok?'':'no'}"><div class="ic" style="background:${t.col}">${svgI(k)}</div><div><b>${t.n}</b><small>${ok?`1 ${t.unit} powers ${t.d} homes · ${fmt(t.c)}`:t.why}</small></div><div class="ctr">${ok?`<button class="btn" style="width:auto;border-radius:12px;font-size:15px;border:0" data-build="${k}">Build</button>`:''}</div></div>`}).join('')}</div>`;
+  }
+  h+=`<p class="small"><b>Clean air rule:</b> no more than ${RULE} burning plants (biomass or biogas) in your community. You have ${burns()}.</p>`;
+ }
+ h+=`<div class="acts"><button class="btn alt" id="chg">Start again</button></div>`;
+ $('panel').innerHTML=h;
+ save();
+}
+const fixCost=b=>Math.round(b.u*T[b.k].c*cfg().fix/100)*100;
+
+function connect(si,vi){
+ S.conn=null;
+ if(!S.st[si])return;
+ if(S.L.some(l=>l.s===si&&l.v===vi)){toast('That power line is already built.');return render()}
+ const cost=lineCost(si,vi);
+ if(!spend(cost,'that power line'))return render();
+ S.L.push({s:si,v:vi});S.sel={t:'v',i:vi};toast(`Power line built for ${fmt(cost)}.`);render();
+}
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function makeDeck(){
+ const L=cfg(),has=k=>S.st.some(x=>x&&x.k===k),d=[];
+ if(has('wind')||has('wave'))d.push('storm','calm');
+ if(has('solar'))d.push('cloudy');
+ if(has('hydro')||has('biomass')||has('biogas'))d.push('drought');
+ if(has('geo'))d.push('leak');
+ if(L.extra.includes('disease')&&has('biogas'))d.push('disease');
+ if(L.extra.includes('fire')&&(has('biomass')||has('solar')))d.push('fire');
+ if(L.extra.includes('silt')&&(has('tidal')||has('hydro')))d.push('silt');
+ if(L.extra.includes('cyclone'))d.push('cyclone');
+ const pick=shuffle(d).slice(0,Math.min(d.length,L.n-2));
+ const fill=shuffle(['bolt','calm','cloudy','drought'].concat(L.good?['sunny','bumper']:[]).filter(e=>!pick.includes(e)));
+ const deck=shuffle(pick.concat(['boom','clinic'],fill).slice(0,L.n)).map(k=>[k]);
+ const pool=d.concat(['bolt','calm','cloudy','drought']);
+ shuffle([...Array(L.n-1).keys()].map(x=>x+1)).slice(0,L.dbl).forEach(i=>{const k=shuffle(pool.filter(p=>p!==deck[i][0]&&!EV[p].grow&&!EV[p].clinic&&!CLASH.some(g=>g.includes(p)&&g.includes(deck[i][0]))))[0];if(k)deck[i].push(k)});
+ return deck;
+}
+
+function play(){
+ const c=C[S.com],L=cfg(),keys=evKeys(S.deck[S.season]),key=keys[0],notes=[],m={};
+ const e={dmg:[],line:0,grow:0,clinic:0};
+ keys.forEach(k=>{const v=EV[k];Object.entries(v.m||{}).forEach(([t,x])=>{const h=x<1?Math.max(0,1-(1-x)*L.k):x;m[t]=(m[t]??1)*h});if(v.dmg)e.dmg.push(...v.dmg);if(v.line)e.line++;if(v.grow)e.grow=L.grow;if(v.clinic)e.clinic=L.clinic});
+ if(e.dmg.length){shuffle(S.st.map((x,i)=>[x,i]).filter(([x])=>x&&!x.broken&&e.dmg.includes(x.k))).slice(0,L.dmg).forEach(([x,i])=>{x.broken=true;notes.push(`${T[x.k].n} at ${c.s[i][0]} damaged. Repair cost ${fmt(fixCost(x))}.`)})}
+ for(let n=0;n<e.line;n++){const ls=S.L.filter(l=>!l.broken);if(ls.length){const l=ls[Math.floor(Math.random()*ls.length)];l.broken=true;notes.push(`Line from ${c.s[l.s][0]} to ${c.v[l.v][0]} is broken. Repair cost ${fmt(500)}.`)}}
+ const a=alloc(m),res=c.v.map((v,i)=>{const short=Math.max(0,S.dem[i]-a.got[i]),bat=Math.min(short,(S.bat[i]||0)*batD());return{got:a.got[i]+bat,bat,need:S.dem[i]}});
+ const homes=res.reduce((x,r)=>x+Math.min(r.got,r.need),0),total=S.dem.reduce((x,y)=>x+y,0),dark=res.map((r,i)=>r.got<r.need?c.v[i][0]:null).filter(Boolean);
+ if(e.grow){S.dem=S.dem.map(d=>d+e.grow);notes.push(`Every village now needs ${e.grow} more homes powered. Check your villages before the next season.`)}
+ if(e.clinic){const v=Math.floor(Math.random()*5);S.dem[v]+=e.clinic;notes.push(`The clinic is in village ${c.v[v][0]}. That village now needs more power.`)}
+ const g=grant();S.money+=g;
+ S.log.push({s:SEASONS[S.season],e:keys,homes,total,dark});S.season++;
+ $('popc').innerHTML=`${keys.length>1?'<p class="warn" style="margin-bottom:10px">Two problems at once this season!</p>':''}${keys.map(k=>`<div class="ev"><div class="big" style="background:#fff3c4">${svgI(IC[k]?k:k==='cyclone'?'storm':k==='silt'?'tidal':'drought')}</div><div><h2>${EV[k].t}</h2><p style="margin:0">${evTxt(k)}</p></div></div>`).join('')}
+ ${notes.map(n=>`<p class="warn">${n}</p>`).join('')}
+ <div class="stats"><div class="stat"><b>${homes} / ${total}</b><span>homes had power this season</span></div><div class="stat"><b>${dark.length?dark.join(', '):'None'}</b><span>villages in the dark</span></div><div class="stat"><b>+${fmt(g)}</b><span>new money from the government</span></div></div>
+ <div class="tbl"><table><thead><tr><th>Village</th><th>Needed</th><th>Got</th><th>From batteries</th></tr></thead><tbody>${res.map((r,i)=>`<tr><td>${c.v[i][0]}</td><td class="n">${r.need}</td><td class="n" style="color:${r.got<r.need?'var(--bad)':'var(--good)'}">${Math.min(r.got,r.need)}</td><td class="n">${r.bat||''}</td></tr>`).join('')}</tbody></table></div>
+ <p style="margin-top:12px"><b>Before the next season</b> every village must have power again. <b>Think:</b> ${dark.length?'How could you stop this happening next time? Different energy sources, batteries or extra power lines might help.':'Your plan coped well. Will it cope with the next problem?'}</p>
+ <div class="acts" style="margin-top:12px"><button class="btn sun" id="shut">${S.season>=nSeasons()?'See final report':'Back to my island'}</button></div>`;
+ $('pop').classList.add('show');render();
+}
+
+function report(){
+ const c=C[S.com],a=alloc();let env=0,out=0;
+ S.st.forEach(x=>{if(x){env+=T[x.k].env*x.u*T[x.k].d;out+=x.u*T[x.k].d}});
+ const E=out?Math.round(env/out):0,pct=S.log.length?Math.round(S.log.reduce((x,l)=>x+l.homes/l.total,0)/S.log.length*100):0;
+ const st=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+ const mix=S.st.map((x,i)=>x&&[c.s[i][0],T[x.k].n,x.u,x.u*T[x.k].d]).filter(Boolean);
+ $('popc').innerHTML=`<h2>Your energy plan for the ${S.com}</h2><p class="small">${LV[S.lvl||'easy']} level</p>
+ <div class="stats"><div class="stat" style="background:var(--sun);color:#3a2a00"><b>${scoreOf(pct,E).t} / 100</b><span style="color:inherit">final score (${scoreOf(pct,E).base} × ${scoreOf(pct,E).x} difficulty bonus)</span></div><div class="stat"><b>${pct}%</b><span>of homes had power, on average, each season</span></div><div class="stat"><b>${fmt(S.spent)}</b><span>spent in total</span></div><div class="stat"><b>${st(E)}</b><span>kind to the environment</span></div><div class="stat"><b>${S.L.length}</b><span>power lines built</span></div></div>
+ <div class="tbl"><table><thead><tr><th>Season</th><th>What happened</th><th>Homes lit</th><th>In the dark</th></tr></thead><tbody>${S.log.map(l=>`<tr><td>${l.s}</td><td>${evTitle(l.e)}</td><td class="n">${l.homes} / ${l.total}</td><td>${l.dark.join(', ')||'None'}</td></tr>`).join('')}</tbody></table></div>
+ <div class="tbl" style="margin-top:12px"><table><thead><tr><th>Site</th><th>Energy source</th><th>Built</th><th>Homes</th></tr></thead><tbody>${mix.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td></tr>`).join('')}</tbody></table></div>
+ <h3 style="margin-top:18px">Explain your plan</h3><ol><li>Why did you choose each energy source for each site?</li><li>Which problem hurt your community most, and what did you change because of it?</li><li>Why is it useful to have more than one type of energy source?</li></ol>
+ <label for="notes" style="font-weight:800">My reasons</label><textarea id="notes" placeholder="We built wave buoys at the West coast because…"></textarea>
+ <div class="who2"><label>Your name<input id="sname" autocomplete="name"></label><label>Class<input id="scls"></label></div>
+ <div class="acts" style="margin-top:14px"><button class="btn sun" id="pdf">Download PDF report</button><button class="btn alt" id="copy">Copy my plan</button><button class="btn alt" id="shut">Back to my island</button></div>
+ <p class="small" id="pdfmsg" style="margin-top:8px">The PDF has your score, your map, every season and your reasons, ready to hand in.</p>`;
+ $('notes').value=S.notes||'';$('sname').value=S.name||'';$('scls').value=S.cls||'';
+ $('notes').oninput=e=>{S.notes=e.target.value;save()};
+ $('sname').oninput=e=>{S.name=e.target.value;save()};$('scls').oninput=e=>{S.cls=e.target.value;save()};
+ $('pdf').onclick=()=>makePdf({pct,E,mix});
+ $('copy').onclick=()=>{const sc=scoreOf(pct,E),txt=`Moja Island energy plan: ${S.com} (${LV[S.lvl||'easy']} level, ${LV[C[S.com].diff].toLowerCase()} community)\nFinal score: ${sc.t}/100 (${sc.base} x ${sc.x} difficulty bonus)\nHomes with power each season: ${pct}% on average\nSpent ${fmt(S.spent)}\nEnvironment ${E}/5\n\nEnergy sources:\n`+mix.map(r=>`${r[0]}: ${r[2]} x ${r[1]} (${r[3]} homes)`).join('\n')+`\n\nSeasons:\n`+S.log.map(l=>`${l.s}: ${evTitle(l.e)}, ${l.homes}/${l.total} homes lit`).join('\n')+`\n\nMy reasons:\n${S.notes||''}`;
+  navigator.clipboard.writeText(txt).then(()=>toast('Plan copied. Paste it into your work.'),()=>toast('Copy was blocked. Select the text and copy it yourself.'))};
+ $('pop').classList.add('show');
+}
+
+const scoreOf=(pct,E)=>{const avail=bud()+grant()*S.log.length,left=Math.max(0,S.money),r=Math.round(pct*.6),e=E*4,m=Math.round(20*Math.min(1,left/(.1*avail))*pct/100),base=Math.max(0,r+e+m-(S.loans||0)*LOANPTS),lm=MULT.lvl[S.lvl||'easy'],cm=MULT.com[C[S.com].diff],x=Math.round(lm*cm*100)/100;return{r,e,m,base,lm,cm,x,t:Math.min(100,Math.round(base*lm*cm)),avail,left}};
+const loadJsPdf=()=>window.jspdf?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+const mapPng=()=>new Promise(ok=>{try{
+ const svg=$('map').cloneNode(true),vb=svg.getAttribute('viewBox').split(' ').map(Number),W=1200,H=Math.round(W*vb[3]/vb[2]);
+ svg.setAttribute('xmlns','http://www.w3.org/2000/svg');svg.setAttribute('width',W);svg.setAttribute('height',H);
+ svg.querySelectorAll('.glow,.flow').forEach(n=>n.removeAttribute('class'));
+ const st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent='.lbl{font:700 14px Arial,sans-serif;paint-order:stroke;stroke:#0009;stroke-width:3px;fill:#fff}text{font-family:Arial,sans-serif}';svg.insertBefore(st,svg.firstChild);
+ const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');['x','y','width','height'].forEach((k,i)=>bg.setAttribute(k,vb[i]));bg.setAttribute('fill','#1b7fa3');svg.insertBefore(bg,st.nextSibling);
+ const img=new Image();img.onload=()=>{try{const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(img,0,0,W,H);ok({d:cv.toDataURL('image/jpeg',.85),r:H/W})}catch(e){ok(null)}};img.onerror=()=>ok(null);
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+}catch(e){ok(null)}});
+async function makePdf({pct,E,mix}){
+ const msg=$('pdfmsg'),btn=$('pdf');
+ const dl=await (window.claude?.use?window.claude.use('downloads'):null);
+ btn.disabled=true;msg.textContent='Making your PDF…';
+ try{await loadJsPdf()}catch(e){btn.disabled=false;msg.textContent='Could not load the PDF maker. Check your internet connection and try again.';return}
+ const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),c=C[S.com],sc=scoreOf(pct,E),L=15,R=195,lvl=LV[S.lvl||'easy'];
+ const clean=t=>String(t??'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,'...').replace(/[–—]/g,'-').replace(/[^\x20-\x7E\xA0-\xFF\n]/g,'');
+ let y=18;const need=h=>{if(y+h>282){d.addPage();y=18}};
+ const head=t=>{y+=3;need(14);d.setFont('helvetica','bold');d.setFontSize(13);d.setTextColor(13,92,122);d.text(clean(t),L,y);y+=7;d.setTextColor(29,42,48)};
+ const para=(t,sz=10.5)=>{d.setFont('helvetica','normal');d.setFontSize(sz);d.splitTextToSize(clean(t),R-L).forEach(l=>{need(5.2);d.text(l,L,y);y+=5.2})};
+ const table=(cols,rows,w)=>{d.setFontSize(9.5);const row=(cells,bold)=>{d.setFont('helvetica',bold?'bold':'normal');const lines=cells.map((v,i)=>d.splitTextToSize(clean(v),w[i]-2));const h=Math.max(...lines.map(l=>l.length))*4.4+2;need(h);let x=L;lines.forEach((l,i)=>{d.text(l,x+1,y+3.8);x+=w[i]});y+=h;d.setDrawColor(220,210,190);d.line(L,y-.6,R,y-.6)};row(cols,1);rows.forEach(r=>row(r));y+=4};
+ d.setFillColor(13,92,122);d.rect(0,0,210,30,'F');d.setTextColor(255,255,255);d.setFont('helvetica','bold');d.setFontSize(20);d.text('Power Moja Island: my energy report',L,13);
+ d.setFontSize(10.5);d.setFont('helvetica','normal');
+ const today=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+ d.text(clean(`Name: ${S.name||'____________________'}    Class: ${S.cls||'________'}    Date: ${today}`),L,22);
+ y=40;d.setTextColor(29,42,48);
+ d.setFont('helvetica','bold');d.setFontSize(12);d.text(clean(`Community: The ${S.com} (${LV[c.diff].toLowerCase()})    Level: ${lvl}`),L,y);
+ d.setFillColor(255,201,40);d.roundedRect(150,33,45,20,3,3,'F');d.setFontSize(9);d.text('Final score',172.5,38.5,{align:'center'});d.setFontSize(19);d.text(`${sc.t} / 100`,172.5,48,{align:'center'});
+ y+=7;para(`${c.people} people in 5 villages of ${S.dem.map(String).join(', ')} homes by the end of the game.`);
+ y=Math.max(y,58);table(['Score part','How it is worked out','Points'],[
+  ['Keeping the lights on',`${pct}% of homes had power, on average, each season`,`${sc.r} / 60`],
+  ['Environment',`Energy mix rated ${E} out of 5 for harm to the environment`,`${sc.e} / 20`],
+  ['Money management',`M$${Math.round(sc.left).toLocaleString('en-GB')} left of M$${Math.round(sc.avail).toLocaleString('en-GB')} received (10% spare scores full marks, multiplied by the share of homes lit)`,`${sc.m} / 20`],
+  ...(S.loans?[['Emergency loans',`${S.loans} loan${S.loans>1?'s':''} taken`,`-${S.loans*LOANPTS}`]]:[]),
+  ['Points before bonus','','' + sc.base + ' / 100'],
+  ['Difficulty bonus',`${lvl} level x${sc.lm}, ${LV[c.diff].toLowerCase()} community x${sc.cm} (final score capped at 100)`,`x${sc.x}`],
+  ['Final score','',`${sc.t} / 100`]],[45,115,20]);
+ const m=await mapPng();
+ if(m){const w=120,h=Math.min(80,w*m.r),ww=h/m.r;need(h+4);d.addImage(m.d,'JPEG',L+(R-L-ww)/2,y,ww,h);y+=h+4}
+ head('My energy sources');table(['Site','Energy source','Units','Homes it can power'],mix.map(r=>[r[0],r[1],String(r[2]),String(r[3])]),[50,60,25,45]);
+ y+=2;para(`Power lines built: ${S.L.length}.  Battery banks: ${S.bat.reduce((a,b)=>a+b,0)}.  Total spent: M$${S.spent.toLocaleString('en-GB')}.`);
+ head('What happened each season');table(['Season','Problem','Homes lit','Villages in the dark'],S.log.map(l=>[l.s,evTitle(l.e),`${l.homes} / ${l.total}`,l.dark.join(', ')||'None']),[42,50,28,60]);
+ need(40);head('My reasons');
+ ['Why did you choose each energy source for each site?','Which problem hurt your community most, and what did you change because of it?','Why is it useful to have more than one type of energy source?'].forEach(q=>para('- '+q,9.5));
+ y+=2;para(S.notes&&S.notes.trim()?S.notes:'(No reasons written yet.)');
+ const pages=d.getNumberOfPages();for(let i=1;i<=pages;i++){d.setPage(i);d.setFontSize(8);d.setTextColor(120);d.text(`Power Moja Island · based on the Moja Island activity by Practical Action · page ${i} of ${pages}`,105,290,{align:'center'})}
+ const fn=`Moja Island report ${clean(S.name||'').trim()||S.com}.pdf`.replace(/[\\/:*?"<>|]/g,'');
+ try{if(dl)await dl.save({filename:fn,data:d.output('arraybuffer')});else d.save(fn);msg.textContent='Saved. Hand in the PDF to your teacher.'}
+ catch(e){msg.textContent=e&&e.code==='declined'?'Download cancelled.':e&&e.code==='host_unavailable'?'This app cannot save files. Open the game in a web browser to download it.':'The download did not work. Try again, or use Copy my plan.'}
+ btn.disabled=false;
+}
+
+function startScreen(){
+ $('coms').innerHTML=Object.entries(C).map(([n,c])=>`<button class="com" data-c="${n}" style="background:${c.col}"><h3>The ${n}</h3><p><span class="dif dif-${c.diff}">${LV[c.diff]} community</span> <span style="font-size:13.5px">${c.why}</span></p><p><b>Location:</b> ${c.where}.</p><p><b>Geography:</b> ${c.geo}.</p><p><b>Livelihoods:</b> ${c.live}</p><p><b>Population:</b> ${c.people} · 5 villages of ${c.each} homes</p><p><b>Budget ${fmt(c.budget[LVL])}</b></p></button>`).join('');
+ $('lvls').innerHTML=Object.entries(LV).map(([k,n])=>`<button class="lv ${k===LVL?'on':''}" data-lv="${k}" role="radio" aria-checked="${k===LVL}">${n}<small>${{easy:'Lots of money, mild problems',medium:'Less money, tougher problems',hard:'Tight budget, harsh problems'}[k]}</small></button>`).join('');
+ $('lvabout').textContent=LC[LVL].about;
+ $('start').classList.add('show');
+}
+function newGame(n){S={com:n,lvl:LVL,money:C[n].budget[LVL],spent:0,st:C[n].s.map(()=>null),L:[],bat:[0,0,0,0,0],dem:C[n].v.map(()=>C[n].each),sel:{t:'s',i:0},season:-1,deck:[],log:[],notes:'',conn:null};$('start').classList.remove('show');render()}
+
+$('facts').innerHTML=Object.entries(T).map(([k,t])=>`<article class="fc"><h3><span class="ic" style="background:${t.col}">${svgI(k)}</span>${t.n}</h3><p>${t.p}</p><p><b>Good:</b> ${t.plus}</p><p><b>Bad:</b> ${t.minus}</p><p><b>Impact:</b> ${t.imp}</p><div class="st"><span>1 ${t.unit} = ${t.d} homes</span><span>${fmt(t.c)}</span><span>Environment ${'★'.repeat(t.env)}${'☆'.repeat(5-t.env)}</span></div></article>`).join('')
+ +`<article class="fc"><h3><span class="ic" style="background:#cdeed6">${svgI('battery')}</span>Power lines and batteries</h3><p>Power lines carry electricity from where it is made to the villages. Longer lines cost more: about ${fmt(LINE*100)} for every 100 map units.</p><p>A battery bank stores spare electricity. It keeps ${BAT.d} homes lit when bad weather cuts the power. ${fmt(BAT.c)} each.</p></article>`;
+
+document.addEventListener('click',e=>{
+ const t=e.target;
+ const lv=t.closest('[data-lv]');if(lv){LVL=lv.dataset.lv;return startScreen()}
+ const cm=t.closest('[data-c]');if(cm)return newGame(cm.dataset.c);
+ if(!S.com)return;
+ const vb=t.closest('.tab[data-v]');if(vb){S.sel={t:'v',i:+vb.dataset.v};return render()}
+ const bd=t.closest('[data-build]');if(bd){const k=bd.dataset.build,i=S.sel.i;if(T[k].burn&&burns()>=RULE)return toast('Clean air rule: you already have 2 burning plants.');if(spend(T[k].c,T[k].n)){S.st[i]={k,u:1};toast(`${T[k].n} built! Now drag a power line to a village.`)}return render()}
+ const u=t.closest('[data-u]');if(u){const b=S.st[S.sel.i],d=+u.dataset.u;if(d>0){if(T[b.k].burn&&burns()>=RULE)return toast('Clean air rule: you already have 2 burning plants.');if(!spend(T[b.k].c,'another '+T[b.k].unit))return;b.u++}else{b.u--;if(!b.u){S.st[S.sel.i]=null;S.L=S.L.filter(l=>l.s!==S.sel.i)}}return render()}
+ const bt=t.closest('[data-bat]');if(bt){const i=S.sel.i,d=+bt.dataset.bat;if(d>0){if((S.bat[i]||0)>=BAT.max)return toast(`A village can have up to ${BAT.max} battery banks.`);if(!spend(BAT.c,'a battery bank'))return}S.bat[i]=Math.max(0,(S.bat[i]||0)+d);return render()}
+ const ct=t.closest('[data-cut]');if(ct){S.L.splice(+ct.dataset.cut,1);return render()}
+ const fl=t.closest('[data-fixl]');if(fl){if(spend(500,'the repair'))S.L[+fl.dataset.fixl].broken=false;return render()}
+ const fx=t.closest('[data-fix]');if(fx){const b=S.st[+fx.dataset.fix];if(spend(fixCost(b),'the repair'))b.broken=false;return render()}
+ if(t.id==='conn'){S.conn=S.conn===S.sel.i?null:S.sel.i;return render()}
+ if(t.id==='demo'){const i=S.sel.i;S.st[i]=null;S.L=S.L.filter(l=>l.s!==i);return render()}
+ if(t.id==='go'){if(lit(alloc()).filter(Boolean).length<5)return toast('Power every village first.');return S.season<0?(S.season=0,S.deck=makeDeck(),play()):play()}
+ if(t.id==='loan'){S.loans=(S.loans||0)+1;S.money+=loanAmt();toast(`Loan received: ${fmt(loanAmt())}. ${LOANPTS} points will come off your final score.`);return render()}
+ if(t.id==='final')return report();
+ if(t.id==='shut'){$('pop').classList.remove('show');if(S.season>=nSeasons()&&!S.done){S.done=1;report()}return}
+ if(t.id==='chg')return startScreen();
+});
+
+const svg=$('map');let drag=null;
+const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return[q.x,q.y]};
+const nearV=p=>{const c=C[S.com];let best=-1,bd=34;c.v.forEach((v,i)=>{const d=dist(p,v.slice(2));if(d<bd){bd=d;best=i}});return best};
+svg.addEventListener('pointerdown',e=>{
+ if(!S.com)return;const g=e.target.closest('.site');if(!g)return;
+ const i=+g.dataset.s;drag={i,start:pt(e),moved:false};
+ if(S.st[i]&&!S.st[i].broken){svg.setPointerCapture(e.pointerId);e.preventDefault()}
+});
+svg.addEventListener('pointermove',e=>{
+ if(!drag||!S.st[drag.i])return;const p=pt(e);if(dist(p,drag.start)>8)drag.moved=true;if(!drag.moved)return;
+ const l=$('drag'),s=C[S.com].s[drag.i];l.setAttribute('x1',s[1]);l.setAttribute('y1',s[2]);l.setAttribute('x2',p[0]);l.setAttribute('y2',p[1]);l.setAttribute('visibility','visible');
+});
+svg.addEventListener('pointercancel',()=>{drag=null;const l=$('drag');l&&l.setAttribute('visibility','hidden')});
+svg.addEventListener('pointerup',e=>{
+ if(!S.com)return;
+ if(drag&&drag.moved){const v=nearV(pt(e)),i=drag.i;drag=null;$('drag').setAttribute('visibility','hidden');if(v>=0)connect(i,v);else toast('Let go on top of a village to build a line.');return}
+ const tapped=drag?drag.i:null;drag=null;
+ const sg=e.target.closest('.site'),vg=e.target.closest('.vil');
+ if(tapped!=null||sg){S.sel={t:'s',i:tapped!=null?tapped:+sg.dataset.s};S.conn=null;render()}
+ else if(vg){const v=+vg.dataset.v;if(S.conn!=null)connect(S.conn,v);else{S.sel={t:'v',i:v};render()}}
+});
+svg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const sg=e.target.closest('.site'),vg=e.target.closest('.vil');if(!sg&&!vg)return;e.preventDefault();
+ if(sg){S.sel={t:'s',i:+sg.dataset.s};S.conn=null}else{const v=+vg.dataset.v;if(S.conn!=null)return connect(S.conn,v);S.sel={t:'v',i:v}}
+ const k=sg?`.site[data-s="${sg.dataset.s}"]`:`.vil[data-v="${vg.dataset.v}"]`;render();const n=svg.querySelector(k);n&&n.focus()});
+
+// Background music: an original, gentle island loop made live with Web Audio (no audio files)
+const MUS=(()=>{
+ let ctx=null,out=null,timer=null,step=0,next=0,on=false;
+ const BPM=96,SPB=60/BPM/2; // eighth notes
+ const hz=m=>440*2**((m-69)/12);
+ const CH=[[48,55,64,67],[45,52,60,64],[41,48,57,60],[43,50,59,62]]; // C, Am, F, G
+ const MEL=[[72,null,76,79,null,76,74,null],[76,null,72,null,69,72,null,null],[69,null,72,77,null,76,72,null],[74,null,79,null,76,74,71,null],
+            [79,null,76,null,74,76,null,72],[72,74,76,null,79,null,76,null],[77,null,76,72,null,69,null,72],[74,null,null,71,74,null,79,null]];
+ const blip=(t,f,len,vol,type='sine',bright=0)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0005,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.05);
+  if(bright){const o2=ctx.createOscillator(),g2=ctx.createGain();o2.frequency.value=f*4;g2.gain.setValueAtTime(vol*bright,t);g2.gain.exponentialRampToValueAtTime(.0005,t+.07);o2.connect(g2).connect(out);o2.start(t);o2.stop(t+.1)}};
+ let noise=null;
+ const shake=(t,vol)=>{const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type='highpass';f.frequency.value=6000;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0005,t+.06);s.connect(f).connect(g).connect(out);s.start(t);s.stop(t+.08)};
+ const play=(i,t)=>{const bar=Math.floor(i/8)%8,b=i%8,ch=CH[bar%4];
+  if(b===0)blip(t,hz(ch[0]-12),SPB*7,.32,'triangle');
+  if(b===4)blip(t,hz(ch[1]-12),SPB*3,.22,'triangle');
+  if(b===2||b===6){ch.slice(1).forEach(n=>blip(t,hz(n),.35,.05,'sine',.4))}
+  const m=MEL[bar][b];if(m)blip(t,hz(m),.55,.11,'sine',.6);
+  shake(t,b%2?.05:.025)};
+ const tick=()=>{while(next<ctx.currentTime+.15){play(step++,next);next+=SPB}};
+ const start=()=>{if(!ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;ctx=new A();out=ctx.createGain();out.gain.value=.5;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5000;out.connect(lp).connect(ctx.destination);
+   noise=ctx.createBuffer(1,ctx.sampleRate*.1,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  ctx.resume();out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setValueAtTime(.0001,ctx.currentTime);out.gain.exponentialRampToValueAtTime(.5,ctx.currentTime+.6);
+  next=ctx.currentTime+.1;clearInterval(timer);timer=setInterval(tick,40);on=true;return true};
+ const stop=()=>{if(!ctx)return;on=false;clearInterval(timer);out.gain.setTargetAtTime(.0001,ctx.currentTime,.15);setTimeout(()=>{if(!on)ctx.suspend()},600)};
+ document.addEventListener('visibilitychange',()=>{if(!ctx||!on)return;document.hidden?(clearInterval(timer),ctx.suspend()):(ctx.resume(),next=ctx.currentTime+.1,timer=setInterval(tick,40))});
+ return{start,stop,get on(){return on}};
+})();
+const musUI=()=>{const b=$('mus');b.setAttribute('aria-pressed',MUS.on);$('musl').textContent=MUS.on?'Music on':'Music off'};
+$('mus').addEventListener('click',()=>{if(MUS.on)MUS.stop();else if(!MUS.start())return toast('Music is not available in this browser.');musUI();try{localStorage.setItem('mojaMusic',MUS.on?'1':'0')}catch(e){}});
+// browsers only allow sound after a tap, so a remembered "on" starts with the first tap anywhere
+try{if(localStorage.getItem('mojaMusic')==='1'){const f=e=>{if(e.target.closest('#mus'))return;document.removeEventListener('pointerdown',f,true);if(!MUS.on&&MUS.start())musUI()};document.addEventListener('pointerdown',f,true)}}catch(e){}
+
+const boot=d=>{
+ const ok=x=>x&&x.com&&C[x.com]&&Array.isArray(x.st);
+ if(ok(d))S=d;else{try{const s=JSON.parse(localStorage.getItem('moja3'));if(ok(s))S=s}catch(e){}}
+ render();if(!S.com)startScreen();
+};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>{% endraw %}
