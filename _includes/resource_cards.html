@@ -1,0 +1,41 @@
+{% for resource in include.resources %}
+  {% assign source_path = resource.path %}
+  {% assign first_character = source_path | slice: 0, 1 %}
+  {% if first_character == '/' %}{% assign source_path = source_path | remove_first: '/' %}{% endif %}
+  {% assign extension = source_path | split: '.' | last | downcase %}
+  {% assign url_last_character = resource.url | slice: -1, 1 %}
+  {% assign url_extension = resource.url | split: '.' | last | downcase %}
+  {% unless extension == 'html' or url_extension == 'html' or url_last_character == '/' %}{% continue %}{% endunless %}
+  {% if source_path == 'index.html' or source_path == 'index.md' or source_path == '404.html' or source_path == '404.md' %}{% continue %}{% endif %}
+  {% if site.data.resource_exclusions contains source_path or resource.navigation_exclude %}{% continue %}{% endif %}
+  {% assign first_directory = source_path | split: '/' | first %}
+  {% if first_directory == 'assets' or first_directory == 'vendor' or first_directory == '_site' %}{% continue %}{% endif %}
+
+  {% assign details = site.data.resources[source_path] %}
+  {% assign resource_category = details.category | default: resource.category %}
+  {% if resource_category == nil or resource_category == empty %}
+    {% case first_directory %}
+      {% when 'microbit-simulations' %}{% assign resource_category = 'microbit' %}
+      {% when 'practicals' %}{% assign resource_category = 'practicals' %}
+      {% when 'escape-rooms' %}{% assign resource_category = 'escape-rooms' %}
+      {% when 'simulations' %}{% assign resource_category = 'simulations' %}
+      {% when 'tools' %}{% assign resource_category = 'tools' %}
+      {% else %}{% assign resource_category = 'other' %}
+    {% endcase %}
+  {% endif %}
+  {% assign known_categories = site.data.resource_categories | map: 'id' %}
+  {% unless known_categories contains resource_category %}{% assign resource_category = 'other' %}{% endunless %}
+  {% if resource_category != include.category %}{% continue %}{% endif %}
+
+  {% assign filename = source_path | split: '/' | last | split: '.' | first | replace: '_', ' ' | replace: '-', ' ' %}
+  {% assign title = details.title | default: resource.title | default: filename %}
+  {% assign description = details.description | default: resource.description %}
+  {% assign tag = details.tag | default: resource.tag %}
+  {% assign resource_url = resource.url | default: resource.path %}
+  <a class="card" href="{{ resource_url | relative_url | escape }}">
+    {% if tag %}<span class="tag">{{ tag | escape }}</span>{% endif %}
+    <h3>{{ title | escape }}</h3>
+    {% if description %}<p>{{ description | escape }}</p>{% endif %}
+    <span class="card-link">Open resource <span aria-hidden="true">→</span></span>
+  </a>
+{% endfor %}

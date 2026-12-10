@@ -1,0 +1,47 @@
+---
+layout: null
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive science simulations, practicals and teaching resources.">
+  <title>Science Teaching Resources</title>
+  <link rel="stylesheet" href="{{ '/assets/css/home.css' | relative_url }}">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Explore · Experiment · Learn</p>
+      <h1>Science teaching resources</h1>
+      <p class="intro">Interactive activities, virtual experiments and classroom tools, all in one place.</p>
+      <nav aria-label="Resource categories" class="category-nav">
+        {% for category in site.data.resource_categories %}
+        <a href="#{{ category.id }}">{{ category.title | escape }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
+
+  {% assign resources = site.pages | concat: site.static_files | sort: 'path' %}
+  <main class="wrap">
+    {% for category in site.data.resource_categories %}
+    <section id="{{ category.id }}" aria-labelledby="{{ category.id }}-heading">
+      <div class="section-heading">
+        <div><p class="eyebrow">{{ category.eyebrow | escape }}</p><h2 id="{{ category.id }}-heading">{{ category.title | escape }}</h2></div>
+        <p>{{ category.description | escape }}</p>
+      </div>
+      {% capture cards %}{% include resource_cards.html category=category.id resources=resources %}{% endcapture %}
+      {% assign cards = cards | strip %}
+      {% if cards != empty %}
+      <div class="cards">{{ cards }}</div>
+      {% else %}
+      <p class="empty-category">No resources here yet.</p>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </main>
+  <footer class="wrap">Made for learning, exploring and teaching science.</footer>
+</body>
+</html>

@@ -1,0 +1,24 @@
+- id: microbit
+  title: "micro:bit simulations"
+  eyebrow: Code & investigate
+  description: Explore sensors and coding without needing the physical hardware.
+- id: practicals
+  title: Virtual practicals
+  eyebrow: Learn by doing
+  description: Collect observations and measurements through on-screen experiments.
+- id: escape-rooms
+  title: Escape rooms
+  eyebrow: Solve together
+  description: Put science knowledge to work through a series of challenges.
+- id: simulations
+  title: More simulations
+  eyebrow: See the science
+  description: Visualise waves and explore how they behave.
+- id: tools
+  title: Teaching tools
+  eyebrow: Plan & practise
+  description: Resources for lessons, revision and assessment.
+- id: other
+  title: Other pages
+  eyebrow: Explore more
+  description: More resources from across the site.

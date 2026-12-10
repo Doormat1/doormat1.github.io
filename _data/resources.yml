@@ -1,0 +1,78 @@
+microbit-simulations/Microbit_wire_lengthsimulator.html:
+  title: Wire probe simulator
+  tag: "micro:bit"
+  description: Investigate wire length using a virtual probe.
+microbit-simulations/env-sim.html:
+  title: Environment sensor
+  tag: "micro:bit"
+  description: Take sensor readings in different environments.
+microbit-simulations/step-sim.html:
+  title: Step counter
+  tag: "micro:bit"
+  description: Explore step counting with different activities and routes.
+Heating_Ice_Cube.html:
+  category: practicals
+  title: Heating ice to steam
+  tag: Physics
+  description: Record temperatures as ice is heated and changes state.
+youngsmodulus.html:
+  category: practicals
+  title: Young's modulus
+  tag: Physics
+  description: Measure wire extension using a virtual Searle's apparatus.
+practicals/Halogen Displacement Lab.html:
+  title: Halogen displacement
+  tag: Chemistry
+  description: Investigate displacement reactions in a virtual lab.
+escape-rooms/energy-escape-room.html:
+  title: Energy escape room
+  tag: Year 7
+  description: Solve energy challenges to escape the lab lockdown.
+escape-rooms/xmas-escape-y12.html:
+  title: Santa's workshop lockdown
+  tag: Year 12 · Christmas
+  description: A festive physics escape room for Year 12.
+escape-rooms/xmas-escape-y13.html:
+  title: Operation Sleigh Launch
+  tag: Year 13 · Christmas
+  description: A festive physics escape room for Year 13.
+Superposition_Step_Through.html:
+  category: simulations
+  title: Superposition step-by-step
+  tag: Waves
+  description: Explore how waves combine over time.
+sine_wave_generator.html:
+  category: simulations
+  title: Sine wave generator
+  tag: Waves
+  description: Generate and explore sine waves.
+bingohome.html:
+  category: tools
+  title: Circuit symbols bingo
+  tag: Classroom game
+  description: Play, call symbols or generate bingo cards.
+quiz_builder_home.html:
+  category: tools
+  title: Quiz builder
+  tag: GCSE
+  description: Create quizzes from GCSE physics questions.
+derivation_quiz.html:
+  category: tools
+  title: Derivation quiz
+  tag: Revision
+  description: Practise physics derivations with video questions.
+past_papers_viewer.html:
+  category: tools
+  title: Past paper viewer
+  tag: Revision
+  description: Browse science past papers and mark schemes.
+graph_paper_generator.html:
+  category: tools
+  title: Graph paper generator
+  tag: Generator
+  description: Create graph paper for classroom activities.
+sankey.html:
+  category: tools
+  title: Sankey diagram generator
+  tag: Generator
+  description: Create diagrams to represent energy transfers.
