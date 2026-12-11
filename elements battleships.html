@@ -1,0 +1,454 @@
+---
+layout: null
+title: Element Battleships
+---
+{% raw %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Element Battleships</title>
+<meta name="claude:search" content="A periodic table battleships game for Year 7 students. Players hide a fleet of lab-equipment ships on the periodic table, then take turns calling a group and a period to fire at the other fleet, naming the element at each coordinate. Play against the computer or pass one device between two players, on easy, medium or hard levels. Bright sea-blue game housing with element tiles coloured by family.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#0f4c75,#08263d);--sea:light-dark(#1b6ca8,#0d3a5c);--panel:light-dark(#fffaf0,#14324a);--ink:light-dark(#10202e,#eef6fb);--soft:light-dark(#4f6475,#a9c0d1);
+--line:light-dark(#d9cfbd,#2b5373);--hit:#ff5a4e;--miss:light-dark(#8fb6d4,#5f86a5);--acc:#ffd23f;--ok:#2fb36b;
+--alk:#ff9f7f;--ear:#ffc97a;--tra:#f7d9a8;--oth:#b9d9c9;--mtd:#c3e38c;--non:#9fd8ff;--hal:#d8b8ff;--nob:#ffb3d9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 16px;font-weight:800}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn{background:var(--acc);color:#10202e}
+.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px clamp(12px,3vw,28px);max-width:1400px;margin:auto}
+header h1{font-size:clamp(28px,4vw,44px);color:#fff}
+header h1 span{color:var(--acc)}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.hbtns button{background:rgba(255,255,255,.14);color:#fff;font-size:14px}
+main{max-width:1400px;margin:auto;padding:0 clamp(12px,3vw,28px) 40px}
+.card{background:var(--panel);color:var(--ink);border-radius:20px;padding:clamp(14px,2.5vw,26px);box-shadow:0 8px 0 rgba(0,0,0,.18)}
+.hidden{display:none!important}
+/* setup */
+#setup{max-width:860px;margin:10px auto}
+#setup h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:6px}
+.lead{color:var(--soft);margin:0 0 18px}
+.opt{margin:16px 0}
+.opt h3{font-size:19px;margin-bottom:8px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.choice{background:transparent;color:var(--ink);border:2px solid var(--line);text-align:left;padding:12px 14px;border-radius:14px;font-weight:600}
+.choice b{display:block;font-family:Fredoka,sans-serif;font-size:18px}
+.choice small{color:var(--soft);font-size:14px}
+.choice[aria-pressed=true]{border-color:#1b6ca8;background:light-dark(#e3f1fb,#1d4a6b);box-shadow:inset 0 0 0 1px #1b6ca8}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+label{font-weight:800;font-size:14px;display:grid;gap:4px}
+input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:light-dark(#fff,#0d2638);color:var(--ink);min-height:44px}
+.go{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.go .btn{font-size:20px;padding:10px 28px}
+.how{margin-top:16px;color:var(--soft);font-size:15px}
+.how summary{cursor:pointer;font-weight:800;color:var(--ink)}
+/* boards */
+.boardwrap{display:grid;gap:8px}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.bhead h2{font-size:clamp(20px,2.4vw,26px)}
+.bhead small{color:var(--soft);font-weight:700}
+.board{--c:clamp(17px,2.35vw,38px);display:grid;grid-template-columns:calc(var(--c)*.8) repeat(18,var(--c));grid-auto-rows:var(--c);gap:2px;justify-content:start;user-select:none}
+.board.small{--c:clamp(15px,1.55vw,26px)}
+.lab{display:grid;place-items:center;font-size:clamp(9px,.9vw,13px);font-weight:800;color:var(--soft);border-radius:4px}
+.lab.on{background:var(--acc);color:#10202e}
+.cell{position:relative;border-radius:5px;display:grid;place-items:center;font-weight:800;font-size:calc(var(--c)*.38);line-height:1;color:#10202e;background:light-dark(#e8eef3,#1f3e56);border:0;padding:0;min-height:0;transition:transform .12s}
+.cell.el{background:var(--f)}
+.cell.blank{background:light-dark(#dbe7f0,#244a66);color:transparent}
+.cell.tgt{cursor:crosshair}
+.cell.tgt:hover{transform:scale(1.12);z-index:2;box-shadow:0 0 0 2px var(--acc)}
+.cell.sel{box-shadow:0 0 0 3px var(--hit);z-index:3}
+.cell.ship{box-shadow:inset 0 0 0 3px #10202e;background:#5a6f80;color:#fff}
+.cell.prev{box-shadow:inset 0 0 0 3px var(--ok);background:#bdf0d2}
+.cell.bad{box-shadow:inset 0 0 0 3px var(--hit);background:#ffd0cc}
+.cell.miss::after{content:"";position:absolute;width:34%;height:34%;border-radius:50%;background:var(--miss);box-shadow:0 0 0 2px #fff}
+.cell.miss{opacity:.75}
+.cell.hit::after{content:"";position:absolute;inset:14%;border-radius:50%;background:radial-gradient(circle,#fff3 0 20%,var(--hit) 22%);box-shadow:0 0 0 2px #fff}
+.cell.sunk{background:#3a2430;color:#fff}
+.cell.sunk::after{inset:8%;background:none;border-radius:0;box-shadow:none;border:3px solid var(--hit);transform:rotate(45deg)}
+.cell.gap{background:transparent;pointer-events:none}
+.cell.last{animation:pop .5s}
+@keyframes pop{0%{transform:scale(1.6)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--soft);font-weight:700}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;background:var(--f)}
+/* placement */
+#place{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:16px;align-items:start}
+.fleet{display:grid;gap:8px}
+.ship-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;background:transparent;color:var(--ink);border:2px solid var(--line);text-align:left}
+.ship-btn[aria-pressed=true]{border-color:#1b6ca8;background:light-dark(#e3f1fb,#1d4a6b)}
+.ship-btn.done{opacity:.6}
+.pips{display:flex;gap:3px}.pips i{width:12px;height:12px;border-radius:3px;background:#5a6f80}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1}
+.tip{font-size:14px;color:var(--soft)}
+/* battle */
+#battle{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+.turnbar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--acc);color:#10202e;border-radius:16px;padding:10px 16px;font-weight:800}
+.turnbar h2{font-size:clamp(20px,2.6vw,28px)}
+.score{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.caller{display:grid;gap:10px;margin-top:12px}
+.pick{display:grid;gap:4px}
+.pick b{font-size:14px;color:var(--soft)}
+.nums{display:flex;flex-wrap:wrap;gap:4px}
+.nums button{min-width:40px;min-height:40px;padding:4px;border-radius:9px;background:light-dark(#e8eef3,#1f3e56);color:var(--ink);font-family:Fredoka,sans-serif;font-size:17px}
+.nums button[aria-pressed=true]{background:#1b6ca8;color:#fff}
+.callline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:light-dark(#eaf4fb,#0d2638);border-radius:14px;padding:10px 14px}
+.callline .call{font-family:Fredoka,sans-serif;font-size:clamp(20px,2.4vw,26px)}
+.fire{background:var(--hit);color:#fff;font-size:20px;padding:8px 30px}
+.msg{min-height:54px;border-radius:14px;padding:10px 14px;background:light-dark(#f2ece0,#0d2638);font-weight:700}
+.msg.hitm{background:#ffe1de;color:#7a1810}.msg.missm{background:light-dark(#e3eef7,#173b56)}.msg.sunkm{background:#3a2430;color:#fff}
+.side{display:grid;gap:16px}
+.log{max-height:260px;overflow:auto;display:grid;gap:4px;font-size:14px;margin:0;padding:0;list-style:none}
+.log li{padding:5px 8px;border-radius:8px;background:light-dark(#f2ece0,#0d2638)}
+.log li b{font-family:Fredoka,sans-serif}
+.tag{font-weight:800;border-radius:6px;padding:0 6px;font-size:12px}
+.tag.h{background:var(--hit);color:#fff}.tag.f{background:#7a5af8;color:#fff}.tag.m{background:var(--miss);color:#10202e}
+.ships-left{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.ships-left span{border-radius:8px;padding:2px 8px;background:light-dark(#e3f1fb,#1d4a6b);font-weight:700}
+.ships-left span.s{text-decoration:line-through;opacity:.5}
+/* overlays */
+.over{position:fixed;inset:0;background:rgba(6,24,38,.86);display:grid;place-items:center;padding:16px;z-index:50;overflow-y:auto}
+.over .card{margin:auto}
+.fbrow{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:6px}
+.fbrow .elcard{margin:0}
+.fbrow .btn{font-size:20px;padding:10px 34px}
+@media(max-height:700px){.elcard{width:80px;height:88px}.elcard .s{font-size:32px}.over h2{font-size:24px}.over p{margin:4px 0}}
+.over .card{max-width:520px;width:100%;text-align:center}
+.over h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:8px}
+.qopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.qopts button{background:light-dark(#e8eef3,#1f3e56);color:var(--ink);font-size:18px;min-height:56px}
+.qopts button.right{background:var(--ok);color:#fff}.qopts button.wrong{background:var(--hit);color:#fff}
+.elcard{display:inline-grid;place-items:center;width:110px;height:120px;border-radius:14px;background:var(--f);color:#10202e;margin:10px auto;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+.elcard .z{font-size:14px;font-weight:800;align-self:end}.elcard .s{font-family:Fredoka,sans-serif;font-size:46px;line-height:1}.elcard .n{font-size:13px;font-weight:800;align-self:start}
+.fb{font-weight:800;min-height:24px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:14px 0;text-align:left}
+.stats div{background:light-dark(#f2ece0,#0d2638);border-radius:14px;padding:12px}
+.stats b{font-family:Fredoka,sans-serif;font-size:20px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.chips span{background:var(--f);color:#10202e;border-radius:6px;padding:1px 6px;font-weight:800;font-size:13px}
+@media(max-width:980px){#battle,#place{grid-template-columns:minmax(0,1fr)}.board,.board.small{--c:clamp(13px,calc((100vw - 104px)/18.8),38px)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Element <span>Battleships</span></h1>
+  <div class="hbtns"><button id="sound" aria-pressed="true">Sound on</button><button id="restart" class="hidden">New game</button></div>
+</header>
+<main>
+  <!-- SETUP -->
+  <section id="setup" class="card">
+    <h2>Hide your fleet on the periodic table</h2>
+    <p class="lead">Take turns calling a group and a period to fire. Every call lands on an element. Name it, find the enemy ships and sink the whole fleet to win.</p>
+    <div class="opt"><h3>Who are you playing?</h3>
+      <div class="choices" data-k="mode">
+        <button class="choice" data-v="cpu" aria-pressed="true"><b>The computer</b><small>One player against the machine</small></button>
+        <button class="choice" data-v="pvp" aria-pressed="false"><b>Another player</b><small>Two players share this screen and pass it over</small></button>
+      </div></div>
+    <div class="opt"><h3>Level</h3>
+      <div class="choices" data-k="level">
+        <button class="choice" data-v="easy" aria-pressed="true"><b>Easy</b><small>Symbols shown. Click a square or call it.</small></button>
+        <button class="choice" data-v="medium" aria-pressed="false"><b>Medium</b><small>Symbols hidden. Name the element from 4 choices. Wrong name = misfire.</small></button>
+        <button class="choice" data-v="hard" aria-pressed="false"><b>Hard</b><small>Call by group and period only, then type the symbol or name. Wrong name = misfire.</small></button>
+      </div></div>
+    <div class="opt" id="aiopt"><h3>Computer skill</h3>
+      <div class="choices" data-k="ai">
+        <button class="choice" data-v="cadet" aria-pressed="true"><b>Rookie</b><small>Fires at random and misfires often</small></button>
+        <button class="choice" data-v="captain" aria-pressed="false"><b>Captain</b><small>Hunts around every hit and rarely misfires</small></button>
+      </div></div>
+    <div class="opt"><h3>Names</h3>
+      <div class="names"><label>Player 1<input id="n1" maxlength="16" value="Player 1"></label><label id="n2wrap" class="hidden">Player 2<input id="n2" maxlength="16" value="Player 2"></label></div></div>
+    <div class="go"><button class="btn" id="start">Place my fleet</button></div>
+    <details class="how"><summary>How to play</summary>
+      <p><b>Groups</b> are the columns, numbered 1 to 18 from left to right. <b>Periods</b> are the rows, numbered 1 to 7 from top to bottom. So Group 1, Period 3 is sodium (Na), and Group 17, Period 2 is fluorine (F).</p>
+      <p>Each player hides 5 ships: Reactor (5 squares), Bunsen burner (4), Flask (3), Beaker (3) and Test tube (2). Ships lie along a period or down a group, only on real elements. There's nothing in the gaps at the top of the table, so a call like Group 5, Period 2 doesn't count and you can call again.</p>
+      <p>Score 10 points for a hit, 20 extra for sinking a ship and 5 for every element you name correctly. On Medium and Hard, naming the element wrongly is a misfire: your shot is lost and your turn ends. The computer misfires too, more often when it is winning and less often when you are. The lanthanides and actinides aren't on the board.</p>
+    </details>
+  </section>
+
+  <!-- PLACEMENT -->
+  <section id="place" class="hidden">
+    <div class="card boardwrap">
+      <div class="bhead"><h2 id="placeTitle">Place your fleet</h2><small>Groups across, periods down</small></div>
+      <div class="board" id="pboard"></div>
+      <div class="legend" id="legend1"></div>
+    </div>
+    <div class="card fleet">
+      <h3>Your ships</h3>
+      <div class="fleet" id="fleetList"></div>
+      <p class="tip" id="placeTip">Pick a ship, then click where it should start. Press R or Turn to switch between along a period and down a group.</p>
+      <div class="row"><button class="ghost" id="rotate">Turn: along period</button></div>
+      <div class="row"><button class="ghost" id="randomise">Random</button><button class="ghost" id="clear">Clear</button></div>
+      <button class="btn" id="ready" disabled>Ready to battle</button>
+    </div>
+  </section>
+
+  <!-- BATTLE -->
+  <section id="battle" class="hidden">
+    <div class="turnbar"><h2 id="turnTitle">Your turn</h2><div class="score" id="scoreLine"></div></div>
+    <div class="card boardwrap">
+      <div class="bhead"><h2 id="tgtTitle">Enemy waters</h2><small id="tgtHint"></small></div>
+      <div class="board" id="tboard"></div>
+      <div class="caller" id="caller">
+        <div class="pick"><b>Group (column)</b><div class="nums" id="gnums"></div></div>
+        <div class="pick"><b>Period (row)</b><div class="nums" id="pnums"></div></div>
+        <div class="callline"><span class="call" id="callText">Pick a group and a period</span><button class="fire" id="fire" disabled>Fire!</button></div>
+      </div>
+      <div class="msg" id="msg" aria-live="polite">Make your first call.</div>
+    </div>
+    <div class="side">
+      <div class="card boardwrap">
+        <div class="bhead"><h2 id="ownTitle">Your fleet</h2></div>
+        <div class="board small" id="oboard"></div>
+        <div class="ships-left" id="ownShips"></div>
+      </div>
+      <div class="card">
+        <div class="bhead"><h3>Enemy ships</h3></div>
+        <div class="ships-left" id="enemyShips" style="margin:6px 0 12px"></div>
+        <h3 style="margin-bottom:6px">Calls</h3>
+        <ol class="log" id="log" reversed></ol>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="over hidden" id="over"><div class="card" id="overCard"></div></div>
+
+<script>
+{
+const FAM={alk:'Alkali metals',ear:'Alkaline earth metals',tra:'Transition metals',oth:'Other metals',mtd:'Metalloids',non:'Non-metals',hal:'Halogens',nob:'Noble gases'};
+const ROWS=[
+ 'H Hydrogen,He Helium',
+ 'Li Lithium,Be Beryllium,B Boron,C Carbon,N Nitrogen,O Oxygen,F Fluorine,Ne Neon',
+ 'Na Sodium,Mg Magnesium,Al Aluminium,Si Silicon,P Phosphorus,S Sulfur,Cl Chlorine,Ar Argon',
+ 'K Potassium,Ca Calcium,Sc Scandium,Ti Titanium,V Vanadium,Cr Chromium,Mn Manganese,Fe Iron,Co Cobalt,Ni Nickel,Cu Copper,Zn Zinc,Ga Gallium,Ge Germanium,As Arsenic,Se Selenium,Br Bromine,Kr Krypton',
+ 'Rb Rubidium,Sr Strontium,Y Yttrium,Zr Zirconium,Nb Niobium,Mo Molybdenum,Tc Technetium,Ru Ruthenium,Rh Rhodium,Pd Palladium,Ag Silver,Cd Cadmium,In Indium,Sn Tin,Sb Antimony,Te Tellurium,I Iodine,Xe Xenon',
+ 'Cs Caesium,Ba Barium,La Lanthanum,Hf Hafnium,Ta Tantalum,W Tungsten,Re Rhenium,Os Osmium,Ir Iridium,Pt Platinum,Au Gold,Hg Mercury,Tl Thallium,Pb Lead,Bi Bismuth,Po Polonium,At Astatine,Rn Radon',
+ 'Fr Francium,Ra Radium,Ac Actinium,Rf Rutherfordium,Db Dubnium,Sg Seaborgium,Bh Bohrium,Hs Hassium,Mt Meitnerium,Ds Darmstadtium,Rg Roentgenium,Cn Copernicium,Nh Nihonium,Fl Flerovium,Mc Moscovium,Lv Livermorium,Ts Tennessine,Og Oganesson'];
+const START=[[1],[3],[11],[19],[37],[55,72],[87,104]];
+const SETS={alk:'Li Na K Rb Cs Fr',ear:'Be Mg Ca Sr Ba Ra',hal:'F Cl Br I At Ts',nob:'He Ne Ar Kr Xe Rn Og',mtd:'B Si Ge As Sb Te',non:'H C N O P S Se',oth:'Al Ga In Sn Tl Pb Bi Po Nh Fl Mc Lv'};
+const ALT={sulphur:'S',aluminum:'Al',cesium:'Cs'};
+const EL={};const ELS=[];
+ROWS.forEach((r,pi)=>{const p=pi+1;const items=r.split(',');
+ const groups=p==1?[1,18]:p<=3?[1,2,13,14,15,16,17,18]:[...Array(18)].map((_,i)=>i+1);
+ items.forEach((it,i)=>{const [s,...n]=it.split(' ');const g=groups[i];
+  let z=p>=6?(i<3?START[pi][0]+i:START[pi][1]+i-3):START[pi][0]+i;
+  let f='tra';for(const k in SETS)if(SETS[k].split(' ').includes(s))f=k;
+  const e={s,n:n.join(' '),g,p,z,f,k:g+'-'+p};EL[e.k]=e;ELS.push(e)})});
+const FLEET=[['Reactor',5],['Bunsen burner',4],['Flask',3],['Beaker',3],['Test tube',2]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opts={mode:'cpu',level:'easy',ai:'cadet'};
+let G=null,place=null,sel={g:0,p:0},busy=false,soundOn=true,actx=null;
+
+/* sound */
+function beep(type){if(!soundOn)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;
+ const seq=type=='hit'?[[220,.08],[110,.25]]:type=='sunk'?[[330,.1],[262,.1],[196,.1],[131,.35]]:type=='win'?[[523,.12],[659,.12],[784,.12],[1047,.4]]:type=='ok'?[[880,.08],[1175,.12]]:[[600,.05],[420,.15]];
+ let at=t;seq.forEach(([f,d])=>{const o=actx.createOscillator(),gn=actx.createGain();o.type=type=='hit'||type=='sunk'?'sawtooth':'triangle';o.frequency.value=f;gn.gain.setValueAtTime(.12,at);gn.gain.exponentialRampToValueAtTime(.001,at+d);o.connect(gn).connect(actx.destination);o.start(at);o.stop(at+d);at+=d*.9})}catch(e){}}
+
+/* setup */
+document.querySelectorAll('.choices').forEach(box=>box.addEventListener('click',e=>{const b=e.target.closest('.choice');if(!b)return;
+ box.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));opts[box.dataset.k]=b.dataset.v;
+ $('aiopt').classList.toggle('hidden',opts.mode!='cpu');$('n2wrap').classList.toggle('hidden',opts.mode=='cpu')}));
+$('legend1').innerHTML=Object.entries(FAM).map(([k,v])=>`<span><i style="--f:var(--${k})"></i>${v}</span>`).join('');
+$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',soundOn)};
+$('restart').onclick=()=>showOver(`<h2>Start a new game?</h2><p>This game will be lost.</p><div class="row"><button class="ghost" data-a="close">Keep playing</button><button class="btn" data-a="reset">New game</button></div>`);
+
+function newPlayer(name,cpu){return{name,cpu,ships:[],at:{},shots:0,hits:0,named:0,asked:0,score:0,hitEls:[]}}
+$('start').onclick=()=>{
+ const n1=$('n1').value.trim()||'Player 1',n2=opts.mode=='cpu'?'Computer':($('n2').value.trim()||'Player 2');
+ G={...opts,P:[newPlayer(n1,false),newPlayer(n2,opts.mode=='cpu')],turn:0,ai:{tried:new Set()},aiLevel:opts.ai};
+ if(opts.mode=='cpu')randomFleet(G.P[1]);
+ $('setup').classList.add('hidden');$('restart').classList.remove('hidden');
+ startPlacing(0)};
+
+/* geometry */
+function cellsFor(g,p,len,dir){const c=[];for(let i=0;i<len;i++){const k=dir=='h'?(g+i)+'-'+p:g+'-'+(p+i);c.push(k)}return c}
+function fits(pl,cells,ignore){return cells.every(k=>EL[k]&&!pl.ships.some((s,i)=>i!==ignore&&s.cells.includes(k)))}
+function randomFleet(pl){pl.ships=[];for(const [n,len] of FLEET){for(let t=0;t<2000;t++){const e=ELS[Math.random()*ELS.length|0],d=Math.random()<.5?'h':'v';const c=cellsFor(e.g,e.p,len,d);if(fits(pl,c)){pl.ships.push({n,len,cells:c,hit:new Set()});break}}}
+ if(pl.ships.length<FLEET.length)randomFleet(pl)}
+
+/* board render */
+function boardHTML(id,cellFn){let h='<div class="lab"></div>';for(let g=1;g<=18;g++)h+=`<div class="lab" data-lg="${g}">${g}</div>`;
+ for(let p=1;p<=7;p++){h+=`<div class="lab" data-lp="${p}">${p}</div>`;for(let g=1;g<=18;g++){const e=EL[g+'-'+p];h+=e?cellFn(e):'<div class="cell gap"></div>'}}
+ $(id).innerHTML=h}
+
+/* placement */
+function startPlacing(i){
+ const pl=G.P[i];pl.ships=pl.ships||[];
+ const go=()=>{place={i,cur:0,dir:'h',hover:null,ships:FLEET.map(([n,len])=>({n,len,cells:null}))};
+  $('place').classList.remove('hidden');$('battle').classList.add('hidden');
+  $('placeTitle').textContent=G.mode=='pvp'?`${pl.name}: place your fleet`:'Place your fleet';renderPlace()};
+ if(G.mode=='pvp')cover(`${esc(pl.name)}, it's your turn to hide your fleet`,G.P[1-i].name+', look away!',go);else go()}
+function placedPl(){return{ships:place.ships.filter(s=>s.cells).map(s=>({cells:s.cells}))}}
+function renderPlace(){
+ const cur=place.ships[place.cur];let prev=[],ok=true;
+ if(cur&&place.hover){const e=EL[place.hover];prev=cellsFor(e.g,e.p,cur.len,place.dir);
+  const others={ships:place.ships.filter((s,j)=>s.cells&&j!==place.cur)};ok=fits(others,prev)}
+ const own={};place.ships.forEach((s,j)=>s.cells&&s.cells.forEach(k=>own[k]=j));
+ boardHTML('pboard',e=>{let c='cell el';if(own[e.k]!==undefined)c+=' ship';if(prev.includes(e.k))c+=ok?' prev':' bad';
+  return `<button class="${c}" style="--f:var(--${e.f})" data-k="${e.k}" title="${e.n}: group ${e.g}, period ${e.p}" aria-label="${e.n}, group ${e.g}, period ${e.p}">${e.s}</button>`});
+ $('fleetList').innerHTML=place.ships.map((s,j)=>`<button class="ship-btn ${s.cells?'done':''}" data-j="${j}" aria-pressed="${j===place.cur}"><span>${s.n}</span><span class="pips">${'<i></i>'.repeat(s.len)}</span></button>`).join('');
+ $('rotate').textContent=place.dir=='h'?'Turn: along period':'Turn: down group';
+ $('ready').disabled=!place.ships.every(s=>s.cells);
+ $('placeTip').textContent=cur?`Placing the ${cur.n} (${cur.len} squares). Click where it should start.`:'All ships placed. Click a ship on the board to move it, or press Ready.'}
+$('pboard').addEventListener('mousemove',e=>{const b=e.target.closest('[data-k]');const k=b?b.dataset.k:null;if(k!==place.hover){place.hover=k;renderPlace()}});
+$('pboard').addEventListener('mouseleave',()=>{place.hover=null;renderPlace()});
+$('pboard').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+ const owner=place.ships.findIndex(s=>s.cells&&s.cells.includes(k));
+ const cur=place.ships[place.cur];
+ if(!cur&&owner>=0){place.ships[owner].cells=null;place.cur=owner;place.hover=k;renderPlace();return}
+ if(!cur)return;const e2=EL[k];const c=cellsFor(e2.g,e2.p,cur.len,place.dir);
+ const others={ships:place.ships.filter((s,j)=>s.cells&&j!==place.cur)};
+ if(!fits(others,c)){if(owner>=0&&owner!==place.cur){place.ships[owner].cells=null;place.cur=owner;renderPlace();return}
+  $('placeTip').textContent='That doesn\'t fit. Ships must sit on real elements and can\'t overlap.';beep('miss');return}
+ cur.cells=c;beep('ok');place.cur=place.ships.findIndex(s=>!s.cells);place.hover=null;renderPlace()});
+$('fleetList').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;const j=+b.dataset.j;place.ships[j].cells=null;place.cur=j;renderPlace()});
+const rot=()=>{place.dir=place.dir=='h'?'v':'h';renderPlace()};
+$('rotate').onclick=rot;
+document.addEventListener('keydown',e=>{if((e.key=='r'||e.key=='R')&&place&&!$('place').classList.contains('hidden')&&e.target.tagName!='INPUT')rot()});
+$('randomise').onclick=()=>{const t={ships:[]};randomFleet(t);place.ships=t.ships.map(s=>({n:s.n,len:s.len,cells:s.cells}));place.cur=-1;renderPlace()};
+$('clear').onclick=()=>{place.ships.forEach(s=>s.cells=null);place.cur=0;renderPlace()};
+$('ready').onclick=()=>{const pl=G.P[place.i];pl.ships=place.ships.map(s=>({n:s.n,len:s.len,cells:s.cells,hit:new Set()}));
+ const i=place.i;place=null;$('place').classList.add('hidden');
+ if(G.mode=='pvp'&&i==0)startPlacing(1);else{G.turn=0;beginTurn()}};
+
+/* battle */
+$('gnums').innerHTML=[...Array(18)].map((_,i)=>`<button data-g="${i+1}" aria-pressed="false">${i+1}</button>`).join('');
+$('pnums').innerHTML=[...Array(7)].map((_,i)=>`<button data-p="${i+1}" aria-pressed="false">${i+1}</button>`).join('');
+$('gnums').onclick=e=>{const b=e.target.closest('[data-g]');if(b){sel.g=+b.dataset.g;updCall()}};
+$('pnums').onclick=e=>{const b=e.target.closest('[data-p]');if(b){sel.p=+b.dataset.p;updCall()}};
+function updCall(){
+ document.querySelectorAll('#gnums button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.g===sel.g));
+ document.querySelectorAll('#pnums button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===sel.p));
+ document.querySelectorAll('#tboard .lab').forEach(l=>l.classList.toggle('on',+l.dataset.lg===sel.g||+l.dataset.lp===sel.p));
+ document.querySelectorAll('#tboard .cell.sel').forEach(c=>c.classList.remove('sel'));
+ const k=sel.g+'-'+sel.p;
+ if(G.level!='hard'){const c=document.querySelector(`#tboard [data-k="${k}"]`);if(c)c.classList.add('sel')}
+ $('callText').textContent=sel.g&&sel.p?`Group ${sel.g}, Period ${sel.p}`:sel.g?`Group ${sel.g}, Period ?`:sel.p?`Group ?, Period ${sel.p}`:'Pick a group and a period';
+ $('fire').disabled=!(sel.g&&sel.p)||busy}
+const me=()=>G.P[G.turn],them=()=>G.P[1-G.turn];
+function shipAt(pl,k){return pl.ships.find(s=>s.cells.includes(k))}
+function renderBattle(){
+ const a=me(),b=G.mode=='cpu'?G.P[1]:them(),hide=G.level!='easy',myTurn=!a.cpu;
+ $('turnTitle').textContent=G.mode=='cpu'?(G.turn==0?'Your turn':'Computer is calling…'):`${a.name}'s turn`;
+ $('scoreLine').innerHTML=G.P.map(p=>`<span>${esc(p.name)}: ${p.score} pts · ${p.hits}/${p.shots} hits</span>`).join('');
+ $('tgtTitle').textContent=G.mode=='cpu'?'Enemy waters':`${b.name}'s waters`;
+ $('tgtHint').textContent=G.level=='hard'?'Use the group and period buttons':G.level=='medium'?'Click a square or use the buttons':'Click a square or call it';
+ const lastT=b.last,lastO=a.last;
+ boardHTML('tboard',e=>{const r=b.at[e.k];const s=shipAt(b,e.k);const sunk=r=='hit'&&s&&s.hit.size==s.len;
+  const show=!hide||r;let c='cell '+(show?'el':'blank');if(r)c+=' '+(sunk?'hit sunk':r);else if(G.level!='hard'&&myTurn)c+=' tgt';if(e.k===lastT)c+=' last';
+  return `<button class="${c}" style="--f:var(--${e.f})" data-k="${e.k}" ${r||G.level=='hard'?'tabindex="-1"':''} aria-label="${show?e.n+', ':''}group ${e.g}, period ${e.p}${r?', '+r:''}">${show?e.s:''}</button>`});
+ const viewOwn=G.mode=='cpu'?G.P[0]:a;
+ $('ownTitle').textContent=G.mode=='cpu'?'Your fleet':`${a.name}'s fleet`;
+ boardHTML('oboard',e=>{const r=viewOwn.at[e.k];const s=shipAt(viewOwn,e.k);const sunk=s&&s.hit.size==s.len;
+  let c='cell el';if(s)c+=' ship';if(r)c+=' '+(r=='hit'&&sunk?'hit sunk':r);if(e.k===viewOwn.last)c+=' last';
+  return `<div class="${c}" style="--f:var(--${e.f})" title="${e.n}">${e.s}</div>`});
+ const enemy=G.mode=='cpu'?G.P[1]:b;
+ $('ownShips').innerHTML=viewOwn.ships.map(s=>`<span class="${s.hit.size==s.len?'s':''}">${s.n} ${s.len}</span>`).join('');
+ $('enemyShips').innerHTML=enemy.ships.map(s=>`<span class="${s.hit.size==s.len?'s':''}">${s.n} ${s.len}</span>`).join('');
+ const human=!a.cpu;$('caller').classList.toggle('hidden',!human);
+ updCall()}
+$('tboard').addEventListener('click',e=>{const b=e.target.closest('.tgt');if(!b||busy||me().cpu||G.level=='hard')return;const [g,p]=b.dataset.k.split('-').map(Number);sel={g,p};updCall();if(G.level=='easy')fire()});
+$('fire').onclick=()=>fire();
+function beginTurn(){sel={g:0,p:0};busy=false;
+ $('place').classList.add('hidden');
+ const go=()=>{$('battle').classList.remove('hidden');renderBattle();if(me().cpu){busy=true;setTimeout(cpuTurn,900)}};
+ if(G.mode=='pvp')cover(`Pass to ${esc(me().name)}`,`${them().name}, look away now!`,go);else go()}
+function say(html,cls){const m=$('msg');m.className='msg '+(cls||'');m.innerHTML=html}
+function fire(){if(busy)return;const k=sel.g+'-'+sel.p;const e=EL[k];const a=me(),b=them();
+ if(!e){say(`There's no element at <b>Group ${sel.g}, Period ${sel.p}</b>. That's a gap in the table, so call again.`);beep('miss');return}
+ if(b.at[k]){say(`You've already called <b>Group ${sel.g}, Period ${sel.p}</b> (${e.n}). Try somewhere new.`);return}
+ busy=true;$('fire').disabled=true;
+ if(G.level=='easy')resolve(a,b,e,null);else quiz(e,ok=>resolve(a,b,e,ok))}
+function quiz(e,done){
+ const head=`<h2>Group ${e.g}, Period ${e.p}</h2><p>Which element is here?</p>`;
+ if(G.level=='medium'){
+  const pool=ELS.filter(x=>x!==e&&(x.g===e.g||x.p===e.p)).sort((x,y)=>Math.abs(x.g-e.g)+Math.abs(x.p-e.p)-Math.abs(y.g-e.g)-Math.abs(y.p-e.p)+Math.random()*3-1.5);
+  const ch=[e,...pool.slice(0,3)].sort(()=>Math.random()-.5);
+  showOver(head+`<div class="qopts">${ch.map(x=>`<button data-q="${x.k}">${x.n} (${x.s})</button>`).join('')}</div><p class="fb" id="fb"></p>`);
+  $('overCard').querySelector('.qopts').onclick=ev=>{const bt=ev.target.closest('[data-q]');if(!bt||bt.disabled)return;const ok=bt.dataset.q===e.k;
+   $('overCard').querySelectorAll('[data-q]').forEach(x=>{x.disabled=true;if(x.dataset.q===e.k)x.classList.add('right')});if(!ok)bt.classList.add('wrong');
+   finishQuiz(e,ok,done)}}
+ else{showOver(head+`<form id="qf"><input id="qa" autocomplete="off" placeholder="Symbol or name, e.g. Na or sodium" style="width:100%;margin:10px 0"><button class="btn" style="width:100%">Check</button></form><p class="fb" id="fb"></p>`);
+  setTimeout(()=>$('qa').focus(),30);
+  $('qf').onsubmit=ev=>{ev.preventDefault();const v=$('qa').value.trim();if(!v)return;const lv=v.toLowerCase();
+   const ok=v.toLowerCase()===e.s.toLowerCase()||lv===e.n.toLowerCase()||ALT[lv]===e.s;
+   $('qa').disabled=true;$('qf').querySelector('button').disabled=true;finishQuiz(e,ok,done)}}}
+function finishQuiz(e,ok,done){beep(ok?'ok':'miss');
+ $('fb').innerHTML=(ok?'Correct! ':'Not quite. ')+`Group ${e.g}, Period ${e.p} is <b>${e.n} (${e.s})</b>.`+
+  `<div class="fbrow"><span class="elcard" style="--f:var(--${e.f})"><span class="z">${e.z}</span><span class="s">${e.s}</span><span class="n">${e.n}</span></span><button class="btn" id="qgo">${ok?'Fire!':'Misfire!'}</button></div><small>${FAM[e.f]} · ${ok?'press Enter or tap anywhere to fire':'wrong name, so your shot misfires and your turn ends'}</small>`;
+ let gone=false;const go=()=>{if(gone)return;gone=true;qgo=null;hideOver();done(ok)};
+ setTimeout(()=>{qgo=go},150);$('qgo').focus();$('qgo').onclick=go;$('qgo').scrollIntoView({block:'nearest'})}
+function misfire(a,b,e,wrong){a.shots++;a.asked++;a.misfires=(a.misfires||0)+1;
+ const who=a.cpu?'The computer':G.mode=='cpu'?'You':a.name;
+ let txt=a.cpu?`The computer called <b>Group ${e.g}, Period ${e.p}</b> but thought it was ${wrong.n}. It's <b>${e.n} (${e.s})</b>, so its shot misfired!`:`${who} named <b>Group ${e.g}, Period ${e.p}</b> wrongly. It's <b>${e.n} (${e.s})</b>. Misfire!`;
+ beep('miss');
+ $('log').insertAdjacentHTML('afterbegin',`<li><b>${esc(a.name)}</b>: G${e.g} P${e.p} = ${e.n} (${e.s}) <span class="tag f">MISFIRE</span></li>`);
+ if(G.mode=='cpu'){if(a.cpu)txt=(G.prevTxt?G.prevTxt+'<br>':'')+'Computer: '+txt;else G.prevTxt='You: '+txt}
+ renderBattle();say(txt,'missm');endTurn(a,txt,'missm')}
+function endTurn(a,txt,cls){
+ if(G.mode=='cpu'){setTimeout(()=>{G.turn=1-G.turn;beginTurn();if(G.turn==0)say(txt+'<br><b>Your turn.</b>',cls)},a.cpu?700:1400)}
+ else{$('caller').classList.add('hidden');$('msg').insertAdjacentHTML('beforeend',`<div style="margin-top:8px"><button class="btn" id="endturn">End turn</button></div>`);
+  $('endturn').onclick=()=>{G.turn=1-G.turn;beginTurn()}}}
+function resolve(a,b,e,named){
+ if(named===false){misfire(a,b,e);return}
+ a.shots++;if(named!==null){a.asked++;if(named){a.named++;a.score+=5}}
+ const s=shipAt(b,e.k);let cls,txt,res;
+ const who=a.cpu?'The computer':G.mode=='cpu'?'You':a.name;
+ const call=`<b>Group ${e.g}, Period ${e.p}</b> is <b>${e.n} (${e.s})</b>`;
+ if(s){s.hit.add(e.k);b.at[e.k]='hit';a.hits++;a.score+=10;a.hitEls.push(e);res='hit';
+  if(s.hit.size==s.len){a.score+=20;cls='sunkm';txt=`${call}. HIT! ${who} sank the ${s.n}! It was on ${s.cells.map(k=>EL[k].s).join(', ')}.`;beep('sunk');s.sunk=true}
+  else{cls='hitm';txt=`${call}. HIT on the enemy fleet!`;if(a.cpu)txt=`${call}. The computer hit your ${s.n}!`;beep('hit')}}
+ else{b.at[e.k]='miss';res='miss';cls='missm';txt=`${call}. Miss.`;beep('miss')}
+ b.last=e.k;
+ $('log').insertAdjacentHTML('afterbegin',`<li><b>${esc(a.name)}</b>: G${e.g} P${e.p} = ${e.n} (${e.s}) <span class="tag ${res[0]}">${res=='hit'?(s.sunk&&s.hit.size==s.len?'SUNK':'HIT'):'MISS'}</span></li>`);
+ if(a.cpu)aiNote(e.k,res,s);
+ if(G.mode=='cpu'){if(a.cpu)txt=(G.prevTxt?G.prevTxt+'<br>':'')+'Computer: '+txt;else G.prevTxt='You: '+txt}
+ renderBattle();say(txt,cls);
+ if(b.ships.every(x=>x.hit.size==x.len)){setTimeout(()=>win(a),900);return}
+ endTurn(a,txt,cls)}
+
+/* computer */
+function aiNote(k,res,s){const A=G.ai;A.tried.add(k);A.hits=A.hits||[];if(res=='hit')A.hits.push(k);
+ if(s&&s.hit.size==s.len)A.hits=A.hits.filter(h=>!s.cells.includes(h))}
+function nb(k){const [g,p]=k.split('-').map(Number);return[[g-1,p],[g+1,p],[g,p-1],[g,p+1]].map(([x,y])=>x+'-'+y).filter(x=>EL[x])}
+function cpuTurn(){const A=G.ai,free=ELS.filter(e=>!A.tried.has(e.k));let pick=null;
+ if(G.aiLevel=='captain'&&A.hits&&A.hits.length){
+  const hs=A.hits.map(h=>h.split('-').map(Number));let cand=[];
+  if(hs.length>1){const sameP=hs.every(h=>h[1]==hs[0][1]),sameG=hs.every(h=>h[0]==hs[0][0]);
+   if(sameP){const gs=hs.map(h=>h[0]);cand=[(Math.min(...gs)-1)+'-'+hs[0][1],(Math.max(...gs)+1)+'-'+hs[0][1]]}
+   else if(sameG){const ps=hs.map(h=>h[1]);cand=[hs[0][0]+'-'+(Math.min(...ps)-1),hs[0][0]+'-'+(Math.max(...ps)+1)]}
+   cand=cand.filter(c=>EL[c]&&!A.tried.has(c))}
+  if(!cand.length)cand=[...new Set(A.hits.flatMap(nb))].filter(c=>!A.tried.has(c));
+  if(cand.length)pick=EL[cand[Math.random()*cand.length|0]]}
+ if(!pick){let pool=free;if(G.aiLevel=='captain'){const par=free.filter(e=>(e.g+e.p)%2==0);if(par.length)pool=par}pick=pool[Math.random()*pool.length|0]}
+ if(G.level!='easy'){const lead=me().hits-them().hits;const ch=Math.min(.6,Math.max(.03,(G.aiLevel=='captain'?.12:.3)+.04*lead));
+  if(Math.random()<ch){const wr=ELS.filter(x=>x!==pick&&(x.g===pick.g||x.p===pick.p)).sort((x,y)=>Math.abs(x.g-pick.g)+Math.abs(x.p-pick.p)-Math.abs(y.g-pick.g)-Math.abs(y.p-pick.p))[Math.random()*3|0];misfire(me(),them(),pick,wr);return}}
+ resolve(me(),them(),pick,null)}
+
+/* overlays */
+function showOver(html){$('overCard').innerHTML=html;$('over').classList.remove('hidden')}
+function hideOver(){$('over').classList.add('hidden')}
+let qgo=null;
+document.addEventListener('keydown',e=>{if(qgo&&(e.key=='Enter'||e.key==' ')){e.preventDefault();qgo()}});
+$('over').addEventListener('click',e=>{if(qgo&&!e.target.closest('input,.qopts')){qgo();return}const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a=='close')hideOver();if(a.dataset.a=='reset')location.reload()});
+function cover(title,sub,go){showOver(`<h2>${title}</h2><p>${esc(sub)}</p><button class="btn" id="cgo">I'm ready</button>`);$('cgo').focus();$('cgo').onclick=()=>{hideOver();go()}}
+function win(w){beep('win');const cpuWon=w.cpu;
+ const head=G.mode=='cpu'?(cpuWon?'The computer sank your fleet':'You sank the whole fleet!'):`${esc(w.name)} wins!`;
+ const st=G.P.map(p=>`<div><b>${esc(p.name)}</b>${p.score} points<br>${p.hits} hits from ${p.shots} shots (${p.shots?Math.round(p.hits/p.shots*100):0}%)${p.asked&&!p.cpu?`<br>Named ${p.named} of ${p.asked} elements`:''}${p.misfires?`<br>Misfires: ${p.misfires}`:''}<div class="chips">${p.hitEls.map(e=>`<span style="--f:var(--${e.f})" title="${e.n}">${e.s}</span>`).join('')}</div></div>`).join('');
+ showOver(`<h2>${head}</h2><p>Elements each player hit are listed below.</p><div class="stats">${st}</div><div class="row"><button class="ghost" data-a="close">See the boards</button><button class="btn" data-a="reset">Play again</button></div>`);
+ G.over=true;$('caller').classList.add('hidden');$('turnTitle').textContent='Game over';
+ const o=G.P[1];if(G.mode=='cpu'){boardHTML('tboard',e=>{const r=o.at[e.k];const s=shipAt(o,e.k);let c='cell el';if(s)c+=' ship';if(r)c+=' '+r;return `<div class="${c}" style="--f:var(--${e.f})" title="${e.n}">${e.s}</div>`});$('tgtTitle').textContent='Where the computer hid its fleet'}}
+}
+</script>
+</body>
+</html>
+{% endraw %}
