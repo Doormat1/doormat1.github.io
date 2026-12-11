@@ -8,7 +8,7 @@ title: Element Battleships
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Element Battleships</title>
-<meta name="claude:search" content="A periodic table battleships game for Year 7 students. Players hide a fleet of lab-equipment ships on the periodic table, then take turns calling a group and a period to fire at the other fleet, naming the element at each coordinate. Play against the computer or pass one device between two players, on easy, medium or hard levels. Bright sea-blue game housing with element tiles coloured by family.">
+<meta name="claude:search" content="A periodic table battleships game for Year 7 students. Players hide a fleet of lab-equipment ships on the periodic table, then take turns calling a group and a period to fire at the other fleet, naming the element at each coordinate. Play against the computer, pass one device between two players, or play online on two devices with a share code, on easy, medium or hard levels. Bright sea-blue game housing with element tiles coloured by family.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -130,6 +130,8 @@ input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:2p
 .elcard{display:inline-grid;place-items:center;width:110px;height:120px;border-radius:14px;background:var(--f);color:#10202e;margin:10px auto;box-shadow:0 5px 0 rgba(0,0,0,.2)}
 .elcard .z{font-size:14px;font-weight:800;align-self:end}.elcard .s{font-family:Fredoka,sans-serif;font-size:46px;line-height:1}.elcard .n{font-size:13px;font-weight:800;align-self:start}
 .fb{font-weight:800;min-height:24px}
+.code{display:block;font-family:Fredoka,sans-serif;font-size:56px;letter-spacing:.12em;color:#1b6ca8;margin:6px 0}
+#joinF{margin:8px 0}#joinF input{text-transform:uppercase;font-size:22px;text-align:center;letter-spacing:.1em}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin:14px 0;text-align:left}
 .stats div{background:light-dark(#f2ece0,#0d2638);border-radius:14px;padding:12px}
 .stats b{font-family:Fredoka,sans-serif;font-size:20px;display:block}
@@ -151,6 +153,7 @@ input{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:2p
       <div class="choices" data-k="mode">
         <button class="choice" data-v="cpu" aria-pressed="true"><b>The computer</b><small>One player against the machine</small></button>
         <button class="choice" data-v="pvp" aria-pressed="false"><b>Another player</b><small>Two players share this screen and pass it over</small></button>
+        <button class="choice" data-v="net" aria-pressed="false"><b>Online</b><small>Two devices, joined with a 4-letter code</small></button>
       </div></div>
     <div class="opt"><h3>Level</h3>
       <div class="choices" data-k="level">
@@ -256,13 +259,13 @@ function beep(type){if(!soundOn)return;try{actx=actx||new (window.AudioContext||
 /* setup */
 document.querySelectorAll('.choices').forEach(box=>box.addEventListener('click',e=>{const b=e.target.closest('.choice');if(!b)return;
  box.querySelectorAll('.choice').forEach(x=>x.setAttribute('aria-pressed',x===b));opts[box.dataset.k]=b.dataset.v;
- $('aiopt').classList.toggle('hidden',opts.mode!='cpu');$('n2wrap').classList.toggle('hidden',opts.mode=='cpu')}));
+ $('aiopt').classList.toggle('hidden',opts.mode!='cpu');$('n2wrap').classList.toggle('hidden',opts.mode!='pvp');$('start').textContent=opts.mode=='net'?'Host or join a game':'Place my fleet'}));
 $('legend1').innerHTML=Object.entries(FAM).map(([k,v])=>`<span><i style="--f:var(--${k})"></i>${v}</span>`).join('');
 $('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',soundOn)};
 $('restart').onclick=()=>showOver(`<h2>Start a new game?</h2><p>This game will be lost.</p><div class="row"><button class="ghost" data-a="close">Keep playing</button><button class="btn" data-a="reset">New game</button></div>`);
 
 function newPlayer(name,cpu){return{name,cpu,ships:[],at:{},shots:0,hits:0,named:0,asked:0,score:0,hitEls:[]}}
-$('start').onclick=()=>{
+$('start').onclick=()=>{if(opts.mode=='net'){lobby();return}
  const n1=$('n1').value.trim()||'Player 1',n2=opts.mode=='cpu'?'Computer':($('n2').value.trim()||'Player 2');
  G={...opts,P:[newPlayer(n1,false),newPlayer(n2,opts.mode=='cpu')],turn:0,ai:{tried:new Set()},aiLevel:opts.ai};
  if(opts.mode=='cpu')randomFleet(G.P[1]);
@@ -318,6 +321,7 @@ $('randomise').onclick=()=>{const t={ships:[]};randomFleet(t);place.ships=t.ship
 $('clear').onclick=()=>{place.ships.forEach(s=>s.cells=null);place.cur=0;renderPlace()};
 $('ready').onclick=()=>{const pl=G.P[place.i];pl.ships=place.ships.map(s=>({n:s.n,len:s.len,cells:s.cells,hit:new Set()}));
  const i=place.i;place=null;$('place').classList.add('hidden');
+ if(G.mode=='net'){send({t:'fleet',ships:pl.ships.map(s=>s.cells)});G.myReady=true;if(G.theirReady)netBattle();else showOver(`<h2>Fleet hidden</h2><p>Waiting for ${esc(G.P[1-G.me].name)} to finish placing their fleet…</p>`);return}
  if(G.mode=='pvp'&&i==0)startPlacing(1);else{G.turn=0;beginTurn()}};
 
 /* battle */
@@ -337,8 +341,9 @@ function updCall(){
 const me=()=>G.P[G.turn],them=()=>G.P[1-G.turn];
 function shipAt(pl,k){return pl.ships.find(s=>s.cells.includes(k))}
 function renderBattle(){
- const a=me(),b=G.mode=='cpu'?G.P[1]:them(),hide=G.level!='easy',myTurn=!a.cpu;
- $('turnTitle').textContent=G.mode=='cpu'?(G.turn==0?'Your turn':'Computer is calling…'):`${a.name}'s turn`;
+ const V=G.mode=='cpu'?0:G.mode=='net'?G.me:G.turn;
+ const a=me(),b=G.P[1-V],hide=G.level!='easy',myTurn=isMyTurn();
+ $('turnTitle').textContent=G.mode=='cpu'?(G.turn==0?'Your turn':'Computer is calling…'):G.mode=='net'?(myTurn?'Your turn':`${a.name} is calling…`):`${a.name}'s turn`;
  $('scoreLine').innerHTML=G.P.map(p=>`<span>${esc(p.name)}: ${p.score} pts · ${p.hits}/${p.shots} hits</span>`).join('');
  $('tgtTitle').textContent=G.mode=='cpu'?'Enemy waters':`${b.name}'s waters`;
  $('tgtHint').textContent=G.level=='hard'?'Use the group and period buttons':G.level=='medium'?'Click a square or use the buttons':'Click a square or call it';
@@ -346,28 +351,31 @@ function renderBattle(){
  boardHTML('tboard',e=>{const r=b.at[e.k];const s=shipAt(b,e.k);const sunk=r=='hit'&&s&&s.hit.size==s.len;
   const show=!hide||r;let c='cell '+(show?'el':'blank');if(r)c+=' '+(sunk?'hit sunk':r);else if(G.level!='hard'&&myTurn)c+=' tgt';if(e.k===lastT)c+=' last';
   return `<button class="${c}" style="--f:var(--${e.f})" data-k="${e.k}" ${r||G.level=='hard'?'tabindex="-1"':''} aria-label="${show?e.n+', ':''}group ${e.g}, period ${e.p}${r?', '+r:''}">${show?e.s:''}</button>`});
- const viewOwn=G.mode=='cpu'?G.P[0]:a;
- $('ownTitle').textContent=G.mode=='cpu'?'Your fleet':`${a.name}'s fleet`;
+ const viewOwn=G.P[V];
+ $('ownTitle').textContent=G.mode!='pvp'?'Your fleet':`${a.name}'s fleet`;
  boardHTML('oboard',e=>{const r=viewOwn.at[e.k];const s=shipAt(viewOwn,e.k);const sunk=s&&s.hit.size==s.len;
   let c='cell el';if(s)c+=' ship';if(r)c+=' '+(r=='hit'&&sunk?'hit sunk':r);if(e.k===viewOwn.last)c+=' last';
   return `<div class="${c}" style="--f:var(--${e.f})" title="${e.n}">${e.s}</div>`});
- const enemy=G.mode=='cpu'?G.P[1]:b;
+ const enemy=b;
  $('ownShips').innerHTML=viewOwn.ships.map(s=>`<span class="${s.hit.size==s.len?'s':''}">${s.n} ${s.len}</span>`).join('');
  $('enemyShips').innerHTML=enemy.ships.map(s=>`<span class="${s.hit.size==s.len?'s':''}">${s.n} ${s.len}</span>`).join('');
- const human=!a.cpu;$('caller').classList.toggle('hidden',!human);
+ $('caller').classList.toggle('hidden',!myTurn);
  updCall()}
-$('tboard').addEventListener('click',e=>{const b=e.target.closest('.tgt');if(!b||busy||me().cpu||G.level=='hard')return;const [g,p]=b.dataset.k.split('-').map(Number);sel={g,p};updCall();if(G.level=='easy')fire()});
+$('tboard').addEventListener('click',e=>{const b=e.target.closest('.tgt');if(!b||busy||!isMyTurn()||G.level=='hard')return;const [g,p]=b.dataset.k.split('-').map(Number);sel={g,p};updCall();if(G.level=='easy')fire()});
 $('fire').onclick=()=>fire();
-function beginTurn(){sel={g:0,p:0};busy=false;
+const isLocal=a=>G.mode=='cpu'?!a.cpu:G.mode=='net'?G.P.indexOf(a)===G.me:false;
+const isMyTurn=()=>!me().cpu&&(G.mode!='net'||G.turn===G.me);
+function beginTurn(){sel={g:0,p:0};busy=G.mode=='net'&&G.turn!==G.me;
  $('place').classList.add('hidden');
  const go=()=>{$('battle').classList.remove('hidden');renderBattle();if(me().cpu){busy=true;setTimeout(cpuTurn,900)}};
  if(G.mode=='pvp')cover(`Pass to ${esc(me().name)}`,`${them().name}, look away now!`,go);else go()}
 function say(html,cls){const m=$('msg');m.className='msg '+(cls||'');m.innerHTML=html}
-function fire(){if(busy)return;const k=sel.g+'-'+sel.p;const e=EL[k];const a=me(),b=them();
+function fire(){if(busy||!isMyTurn())return;const k=sel.g+'-'+sel.p;const e=EL[k];const a=me(),b=them();
  if(!e){say(`There's no element at <b>Group ${sel.g}, Period ${sel.p}</b>. That's a gap in the table, so call again.`);beep('miss');return}
  if(b.at[k]){say(`You've already called <b>Group ${sel.g}, Period ${sel.p}</b> (${e.n}). Try somewhere new.`);return}
  busy=true;$('fire').disabled=true;
- if(G.level=='easy')resolve(a,b,e,null);else quiz(e,ok=>resolve(a,b,e,ok))}
+ const shoot=n=>{if(G.mode=='net')send({t:'shot',k,n,by:G.turn});resolve(a,b,e,n)};
+ if(G.level=='easy')shoot(null);else quiz(e,ok=>shoot(ok))}
 function quiz(e,done){
  const head=`<h2>Group ${e.g}, Period ${e.p}</h2><p>Which element is here?</p>`;
  if(G.level=='medium'){
@@ -388,30 +396,30 @@ function finishQuiz(e,ok,done){beep(ok?'ok':'miss');
  let gone=false;const go=()=>{if(gone)return;gone=true;qgo=null;hideOver();done(ok)};
  setTimeout(()=>{qgo=go},150);$('qgo').focus();$('qgo').onclick=go;$('qgo').scrollIntoView({block:'nearest'})}
 function misfire(a,b,e,wrong){a.shots++;a.asked++;a.misfires=(a.misfires||0)+1;
- const who=a.cpu?'The computer':G.mode=='cpu'?'You':a.name;
+ const who=a.cpu?'The computer':isLocal(a)?'You':a.name;
  let txt=a.cpu?`The computer called <b>Group ${e.g}, Period ${e.p}</b> but thought it was ${wrong.n}. It's <b>${e.n} (${e.s})</b>, so its shot misfired!`:`${who} named <b>Group ${e.g}, Period ${e.p}</b> wrongly. It's <b>${e.n} (${e.s})</b>. Misfire!`;
  beep('miss');
  $('log').insertAdjacentHTML('afterbegin',`<li><b>${esc(a.name)}</b>: G${e.g} P${e.p} = ${e.n} (${e.s}) <span class="tag f">MISFIRE</span></li>`);
- if(G.mode=='cpu'){if(a.cpu)txt=(G.prevTxt?G.prevTxt+'<br>':'')+'Computer: '+txt;else G.prevTxt='You: '+txt}
+ if(G.mode!='pvp'){if(!isLocal(a))txt=(G.prevTxt?G.prevTxt+'<br>':'')+esc(a.name)+': '+txt;else G.prevTxt='You: '+txt}
  renderBattle();say(txt,'missm');endTurn(a,txt,'missm')}
 function endTurn(a,txt,cls){
- if(G.mode=='cpu'){setTimeout(()=>{G.turn=1-G.turn;beginTurn();if(G.turn==0)say(txt+'<br><b>Your turn.</b>',cls)},a.cpu?700:1400)}
+ if(G.mode!='pvp'){setTimeout(()=>{G.turn=1-G.turn;beginTurn();if(isMyTurn())say(txt+'<br><b>Your turn.</b>',cls)},a.cpu?700:1400)}
  else{$('caller').classList.add('hidden');$('msg').insertAdjacentHTML('beforeend',`<div style="margin-top:8px"><button class="btn" id="endturn">End turn</button></div>`);
   $('endturn').onclick=()=>{G.turn=1-G.turn;beginTurn()}}}
 function resolve(a,b,e,named){
  if(named===false){misfire(a,b,e);return}
  a.shots++;if(named!==null){a.asked++;if(named){a.named++;a.score+=5}}
  const s=shipAt(b,e.k);let cls,txt,res;
- const who=a.cpu?'The computer':G.mode=='cpu'?'You':a.name;
+ const who=a.cpu?'The computer':isLocal(a)?'You':a.name;
  const call=`<b>Group ${e.g}, Period ${e.p}</b> is <b>${e.n} (${e.s})</b>`;
  if(s){s.hit.add(e.k);b.at[e.k]='hit';a.hits++;a.score+=10;a.hitEls.push(e);res='hit';
   if(s.hit.size==s.len){a.score+=20;cls='sunkm';txt=`${call}. HIT! ${who} sank the ${s.n}! It was on ${s.cells.map(k=>EL[k].s).join(', ')}.`;beep('sunk');s.sunk=true}
-  else{cls='hitm';txt=`${call}. HIT on the enemy fleet!`;if(a.cpu)txt=`${call}. The computer hit your ${s.n}!`;beep('hit')}}
+  else{cls='hitm';txt=`${call}. HIT on the enemy fleet!`;if(G.mode!='pvp'&&!isLocal(a))txt=`${call}. ${who} hit your ${s.n}!`;beep('hit')}}
  else{b.at[e.k]='miss';res='miss';cls='missm';txt=`${call}. Miss.`;beep('miss')}
  b.last=e.k;
  $('log').insertAdjacentHTML('afterbegin',`<li><b>${esc(a.name)}</b>: G${e.g} P${e.p} = ${e.n} (${e.s}) <span class="tag ${res[0]}">${res=='hit'?(s.sunk&&s.hit.size==s.len?'SUNK':'HIT'):'MISS'}</span></li>`);
  if(a.cpu)aiNote(e.k,res,s);
- if(G.mode=='cpu'){if(a.cpu)txt=(G.prevTxt?G.prevTxt+'<br>':'')+'Computer: '+txt;else G.prevTxt='You: '+txt}
+ if(G.mode!='pvp'){if(!isLocal(a))txt=(G.prevTxt?G.prevTxt+'<br>':'')+esc(a.name)+': '+txt;else G.prevTxt='You: '+txt}
  renderBattle();say(txt,cls);
  if(b.ships.every(x=>x.hit.size==x.len)){setTimeout(()=>win(a),900);return}
  endTurn(a,txt,cls)}
@@ -434,6 +442,52 @@ function cpuTurn(){const A=G.ai,free=ELS.filter(e=>!A.tried.has(e.k));let pick=n
   if(Math.random()<ch){const wr=ELS.filter(x=>x!==pick&&(x.g===pick.g||x.p===pick.p)).sort((x,y)=>Math.abs(x.g-pick.g)+Math.abs(x.p-pick.p)-Math.abs(y.g-pick.g)-Math.abs(y.p-pick.p))[Math.random()*3|0];misfire(me(),them(),pick,wr);return}}
  resolve(me(),them(),pick,null)}
 
+/* online play */
+const NET={peer:null,conn:null};const CH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const cleanName=n=>String(n||'').replace(/[<>&"']/g,'').slice(0,16).trim();
+const myName=()=>cleanName($('n1').value)||'Player';
+function send(m){try{NET.conn&&NET.conn.open&&NET.conn.send(m)}catch(e){}}
+function netMsg(h){const m=$('netMsg');if(m)m.innerHTML=h}
+function netFail(){netMsg('Couldn\'t connect. Online play needs the website copy of the game and an internet connection. Some school networks block it.')}
+function lobby(){showOver(`<h2>Play online</h2><p>One player hosts and shares the code. The other player types it in. The host's level is used.</p>
+ <button class="btn" id="hostB" style="width:100%">Host a game</button><p id="orJoin" style="margin:10px 0 0">or join with a code</p>
+ <form id="joinF" class="row"><input id="code" maxlength="4" autocomplete="off" aria-label="Game code" placeholder="CODE"><button class="btn">Join</button></form>
+ <p class="fb" id="netMsg"></p><button class="ghost" data-a="reset">Back</button>`);
+ $('hostB').onclick=()=>{$('hostB').disabled=true;$('joinF').classList.add('hidden');$('orJoin').classList.add('hidden');host()};
+ $('joinF').onsubmit=ev=>{ev.preventDefault();join($('code').value)}}
+function loadPeer(){return new Promise((ok,no)=>{if(window.Peer)return ok();if(typeof RTCPeerConnection=='undefined')return no();
+ const sc=document.createElement('script');sc.src='https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js';sc.onload=()=>window.Peer?ok():no();sc.onerror=no;document.head.appendChild(sc)})}
+async function host(){netMsg('Connecting…');try{await loadPeer()}catch(e){return netFail()}
+ const code=[...Array(4)].map(()=>CH[Math.random()*CH.length|0]).join('');
+ const peer=new Peer('elbs-'+code,window.PEER_OPTS||{});NET.peer=peer;
+ const t=setTimeout(netFail,15000);
+ peer.on('open',()=>{clearTimeout(t);netMsg(`Your code is<span class="code">${code}</span>Waiting for the other player to join…`)});
+ peer.on('error',err=>{clearTimeout(t);if(err.type=='unavailable-id'){peer.destroy();host()}else if(!NET.conn)netFail()});
+ peer.on('connection',c=>{if(NET.conn){c.close();return}NET.conn=c;wire(c,0)})}
+async function join(raw){const code=String(raw).toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(code.length!=4)return netMsg('Codes have 4 letters and numbers.');
+ netMsg('Connecting…');try{await loadPeer()}catch(e){return netFail()}
+ if(NET.peer)NET.peer.destroy();NET.conn=null;
+ const peer=new Peer(window.PEER_OPTS||{});NET.peer=peer;const t=setTimeout(netFail,15000);
+ peer.on('open',()=>{const c=peer.connect('elbs-'+code,{reliable:true});NET.conn=c;wire(c,1);c.on('open',()=>clearTimeout(t))});
+ peer.on('error',err=>{clearTimeout(t);if(err.type=='peer-unavailable')netMsg(`No game found with code ${code}. Check it and try again.`);else netFail()})}
+function wire(c,me){
+ c.on('open',()=>{if(me==1)send({t:'hi',name:myName()})});
+ c.on('data',onData);
+ c.on('close',()=>{if(G&&!G.over)showOver(`<h2>Connection lost</h2><p>The other player has left or lost their connection.</p><button class="btn" data-a="reset">New game</button>`)})}
+function netGame(me,hostName,guestName,level){
+ G={mode:'net',level,me,P:[newPlayer(hostName,false),newPlayer(guestName,false)],turn:0,ai:{tried:new Set()}};
+ hideOver();$('setup').classList.add('hidden');$('restart').classList.remove('hidden');startPlacing(me)}
+function netBattle(){hideOver();G.turn=0;beginTurn()}
+function onData(m){if(!m||typeof m!='object')return;
+ if(m.t=='hi'&&!G){const level=opts.level;send({t:'setup',level,name:myName()});netGame(0,myName(),cleanName(m.name)||'Player 2',level)}
+ else if(m.t=='setup'&&!G){netGame(1,cleanName(m.name)||'Host',myName(),['easy','medium','hard'].includes(m.level)?m.level:'easy')}
+ else if(m.t=='fleet'&&G&&Array.isArray(m.ships)){
+  G.P[1-G.me].ships=FLEET.map(([n,len],j)=>({n,len,cells:(Array.isArray(m.ships[j])?m.ships[j]:[]).filter(k=>EL[k]).slice(0,len),hit:new Set()}));
+  G.theirReady=true;if(G.myReady)netBattle()}
+ else if(m.t=='shot'&&G&&EL[m.k]&&(m.by===0||m.by===1)&&m.by!==G.me){const apply=()=>{if(G.over)return;if(G.turn!==m.by||$('battle').classList.contains('hidden'))return setTimeout(apply,250);
+   if(G.P[1-m.by].at[m.k])return;resolve(G.P[m.by],G.P[1-m.by],EL[m.k],m.n===true?true:m.n===false?false:null)};apply()}}
+
 /* overlays */
 function showOver(html){$('overCard').innerHTML=html;$('over').classList.remove('hidden')}
 function hideOver(){$('over').classList.add('hidden')}
@@ -442,11 +496,11 @@ document.addEventListener('keydown',e=>{if(qgo&&(e.key=='Enter'||e.key==' ')){e.
 $('over').addEventListener('click',e=>{if(qgo&&!e.target.closest('input,.qopts')){qgo();return}const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a=='close')hideOver();if(a.dataset.a=='reset')location.reload()});
 function cover(title,sub,go){showOver(`<h2>${title}</h2><p>${esc(sub)}</p><button class="btn" id="cgo">I'm ready</button>`);$('cgo').focus();$('cgo').onclick=()=>{hideOver();go()}}
 function win(w){beep('win');const cpuWon=w.cpu;
- const head=G.mode=='cpu'?(cpuWon?'The computer sank your fleet':'You sank the whole fleet!'):`${esc(w.name)} wins!`;
+ const head=G.mode=='pvp'?`${esc(w.name)} wins!`:isLocal(w)?'You sank the whole fleet!':`${esc(w.name)} sank your fleet`;
  const st=G.P.map(p=>`<div><b>${esc(p.name)}</b>${p.score} points<br>${p.hits} hits from ${p.shots} shots (${p.shots?Math.round(p.hits/p.shots*100):0}%)${p.asked&&!p.cpu?`<br>Named ${p.named} of ${p.asked} elements`:''}${p.misfires?`<br>Misfires: ${p.misfires}`:''}<div class="chips">${p.hitEls.map(e=>`<span style="--f:var(--${e.f})" title="${e.n}">${e.s}</span>`).join('')}</div></div>`).join('');
  showOver(`<h2>${head}</h2><p>Elements each player hit are listed below.</p><div class="stats">${st}</div><div class="row"><button class="ghost" data-a="close">See the boards</button><button class="btn" data-a="reset">Play again</button></div>`);
  G.over=true;$('caller').classList.add('hidden');$('turnTitle').textContent='Game over';
- const o=G.P[1];if(G.mode=='cpu'){boardHTML('tboard',e=>{const r=o.at[e.k];const s=shipAt(o,e.k);let c='cell el';if(s)c+=' ship';if(r)c+=' '+r;return `<div class="${c}" style="--f:var(--${e.f})" title="${e.n}">${e.s}</div>`});$('tgtTitle').textContent='Where the computer hid its fleet'}}
+ const o=G.P[G.mode=='net'?1-G.me:1];if(G.mode!='pvp'){boardHTML('tboard',e=>{const r=o.at[e.k];const s=shipAt(o,e.k);let c='cell el';if(s)c+=' ship';if(r)c+=' '+r;return `<div class="${c}" style="--f:var(--${e.f})" title="${e.n}">${e.s}</div>`});$('tgtTitle').textContent=G.mode=='cpu'?'Where the computer hid its fleet':`Where ${o.name} hid their fleet`}}
 }
 </script>
 </body>
