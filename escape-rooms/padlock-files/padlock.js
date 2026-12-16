@@ -125,7 +125,25 @@
     }
   }
 
+  /* ---- short codes, kept on the padlock server ---- */
+
+  // Sent as plain text because Google Apps Script cannot answer the browser's check before a JSON request.
+  async function ask(server, action, details) {
+    var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 25000);
+    try {
+      var reply = await fetch(server, {
+        method: 'POST', signal: stop.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ action: action }, details))
+      });
+      return await reply.json();
+    } catch (e) {
+      return { error: 'offline' };
+    } finally { clearTimeout(timer); }
+  }
+  function tidyId(text) { return text.toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+
   window.Padlock = {
+    ask: ask, tidyId: tidyId,
     supported: !!subtle, read: read, check: check, make: make, reveal: reveal,
     openVault: openVault, lockVault: lockVault, b64: b64
   };

@@ -1,5 +1,6 @@
 // Escape room padlock settings. Make new ones on padlock-teacher.html, not by hand.
 window.PADLOCK_CONFIG = {
+  "server": "",
   "vault": {
     "rounds": 600000,
     "salt": "3tg-Ehv_4OUl-1yQ54yQoQ",

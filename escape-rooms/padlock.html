@@ -12,13 +12,18 @@ description: Enter the code from your paper escape room to open the padlock.
 <title>Escape room padlock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="padlock-files/padlock.css?v=2">
+<link rel="stylesheet" href="padlock-files/padlock.css?v=3">
 </head>
 <body>
 <main class="door">
   <div class="vents" aria-hidden="true"><i></i><i></i><i></i></div>
   <h1 id="title">Escape room padlock</h1>
   <p class="how" id="how"></p>
+  <form class="find" id="find" hidden autocomplete="off">
+    <label>Type the room code your teacher gave you
+      <input type="text" id="short" maxlength="8" autocapitalize="characters" spellcheck="false" required></label>
+    <button class="btn" type="submit">Find padlock</button>
+  </form>
   <form class="lock" id="lock" hidden novalidate autocomplete="off">
     <svg class="shackle" viewBox="0 0 190 130" aria-hidden="true">
       <path d="M27 190V82a68 68 0 0 1 136 0v48" fill="none" stroke="#7f8d96" stroke-width="30"/>
@@ -35,7 +40,7 @@ description: Enter the code from your paper escape room to open the padlock.
   <footer><a href="padlock-teacher.html">Teacher page</a></footer>
 </main>
 <script src="padlock-files/padlock-config.js"></script>
-<script src="padlock-files/padlock.js?v=2"></script>
+<script src="padlock-files/padlock.js?v=3"></script>
 <script>
 (function () {
   'use strict';
@@ -145,12 +150,13 @@ description: Enter the code from your paper escape room to open the padlock.
     busy = true; freeze(true);
     $('go').disabled = true; $('go').textContent = 'Checking…';
     try {
-      var result = await Padlock.check(lock, entries);
+      var result = await checkCode(entries);
+      if (result.error) { freeze(false); tick(); return trouble(result.error); }
       tries++;
       if (result.open) { await opened(result.message); return; }
       freeze(false);
-      var right = (result.marks || []).filter(function (m) { return m === true; }).length;
-      var anyWrong = !result.marks || result.marks.indexOf(false) > -1;
+      var right = 'right' in result ? result.right : (result.marks || []).filter(function (m) { return m === true; }).length;
+      var anyWrong = lock.mode !== 'which' || result.marks.indexOf(false) > -1;
       if (anyWrong) play(document.querySelector('.body'), 'rattle');
       if (lock.mode === 'which') {
         dials.forEach(function (d, i) { d.show(result.marks[i]); });
@@ -167,6 +173,17 @@ description: Enter the code from your paper escape room to open the padlock.
       say('The code could not be checked', 'Reload the page and try again.');
     } finally { busy = false; active(); }
   };
+
+  function checkCode(entries) {
+    return lock.server ? Padlock.ask(lock.server, 'check', { id: lock.id, entries: entries }) : Padlock.check(lock, entries);
+  }
+  function trouble(error) {
+    if (error === 'offline') say('Cannot reach the padlock', 'Check the internet connection, then try again. That did not count as a try.');
+    else if (error === 'busy') say('Too many tries at once', 'Wait a minute, then try again.');
+    else if (error === 'changed') say('Your teacher has changed this padlock', 'Reload the page to get the new one.');
+    else if (error === 'missing') say('No padlock has that room code', 'Check each letter and number, then try again.');
+    else say('The code could not be checked', 'Wait a moment, then try again.');
+  }
 
   async function opened(message) {
     isOpen = true;
@@ -219,13 +236,34 @@ description: Enter the code from your paper escape room to open the padlock.
   }, 250);
 
   async function start() {
+    var fromLink = location.hash.slice(1), server = PADLOCK_CONFIG.server;
+    // Short codes live on the padlock server. Long links carry the whole padlock with them.
+    if (server && fromLink.length <= 8) {
+      var id = Padlock.tidyId(fromLink), got;
+      if (id) {
+        say('Finding the padlock…');
+        got = await Padlock.ask(server, 'info', { id: id });
+      }
+      if (!got || got.error) {
+        $('status').textContent = '';
+        $('find').hidden = false; $('short').value = id; $('short').focus();
+        if (got) trouble(got.error);
+        return;
+      }
+      $('status').textContent = '';
+      lock = Object.assign(got, { id: id, server: server });
+      return show();
+    }
     if (!Padlock.supported) return say('This browser cannot open the padlock', 'Use an up-to-date browser and an address that starts with https.');
-    var fromLink = location.hash.slice(1);
     try {
       lock = await Padlock.read(fromLink || PADLOCK_CONFIG.lock, PADLOCK_CONFIG.pub);
     } catch (e) {
       return say('This padlock link does not work', 'Part of the link may be missing. Ask your teacher for it again.');
     }
+    show();
+  }
+
+  function show() {
     $('title').textContent = lock.title;
     document.title = lock.title;
     $('how').textContent = lock.mode === 'which'
@@ -236,6 +274,12 @@ description: Enter the code from your paper escape room to open the padlock.
     $('lock').hidden = false;
     tick();
   }
+  $('find').onsubmit = function (e) {
+    e.preventDefault();
+    var id = Padlock.tidyId($('short').value);
+    if (!id) return;
+    if (location.hash === '#' + id) location.reload(); else location.hash = id;
+  };
   window.addEventListener('hashchange', function () { location.reload(); });
   start();
 })();

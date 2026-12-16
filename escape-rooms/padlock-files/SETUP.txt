@@ -1,0 +1,52 @@
+ESCAPE ROOM PADLOCK: SETTING UP ROOM CODES
+
+This gives each padlock a short room code such as K7P4. Any teacher with the
+password can then make and change padlocks without using GitHub.
+It uses Google Apps Script, which is free. You do it once.
+
+A personal Google account is the safest choice. Some school accounts do not
+allow scripts to be shared with "Anyone", and students could not use those.
+
+
+1. MAKE THE SCRIPT
+   a. Go to https://script.google.com and choose New project.
+   b. Name it "Padlock server".
+   c. Delete the code that is there. Paste in everything from
+      padlock-server.gs, which is in the same folder as this file.
+   d. Near the top, type a teacher password between the quotes:
+         const TEACHER_PASSWORD = 'three or four unrelated words';
+      Use at least 12 characters, and no apostrophes.
+      Do this in Google only. Never put the password on GitHub.
+   e. Save.
+
+2. PUT IT ONLINE
+   a. Choose Deploy, then New deployment.
+   b. Next to "Select type", press the cog and choose Web app.
+   c. Set "Execute as" to Me.
+   d. Set "Who has access" to Anyone. Not "Anyone with Google account".
+   e. Press Deploy and allow access if Google asks.
+   f. Copy the Web app URL. It ends in /exec.
+   g. Open that address. It should say "The padlock server is running."
+
+3. CONNECT THE WEBSITE
+   a. Open padlock-config.js, in the same folder as this file.
+   b. Paste the address between the quotes after "server":
+         "server": "https://script.google.com/macros/s/.../exec",
+   c. Commit the change and wait a few minutes.
+
+4. TEST IT
+   Open padlock-teacher.html, enter the password and make a padlock.
+
+
+USING YOUR OWN COPY OF THIS SITE
+   Copy the whole escape-rooms/padlock-files folder, padlock.html and
+   padlock-teacher.html into your own GitHub Pages site, then follow the
+   steps above. Your padlocks and password are separate from everyone else's.
+
+FORGOTTEN PASSWORD
+   In the script, type a new password at the top and save. Choose
+   resetPassword in the toolbar, then press Run.
+
+UPDATING THE SCRIPT LATER
+   Choose Deploy, Manage deployments, the pencil, then Version: New version.
+   This keeps the same address. A "New deployment" would change it.
