@@ -12,7 +12,7 @@ description: Enter the code from your paper escape room to open the padlock.
 <title>Escape room padlock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="padlock-files/padlock.css?v=3">
+<link rel="stylesheet" href="padlock-files/padlock.css?v=4">
 </head>
 <body>
 <main class="door">
@@ -40,7 +40,7 @@ description: Enter the code from your paper escape room to open the padlock.
   <footer><a href="padlock-teacher.html">Teacher page</a></footer>
 </main>
 <script src="padlock-files/padlock-config.js"></script>
-<script src="padlock-files/padlock.js?v=3"></script>
+<script src="padlock-files/padlock.js?v=4"></script>
 <script>
 (function () {
   'use strict';
@@ -252,6 +252,7 @@ description: Enter the code from your paper escape room to open the padlock.
       }
       $('status').textContent = '';
       lock = Object.assign(got, { id: id, server: server });
+      Padlock.dress(document.body, lock.look);
       return show();
     }
     if (!Padlock.supported) return say('This browser cannot open the padlock', 'Use an up-to-date browser and an address that starts with https.');

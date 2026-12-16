@@ -142,7 +142,39 @@
   }
   function tidyId(text) { return text.toUpperCase().replace(/[^A-Z0-9]/g, ''); }
 
+  /* ---- colours and background ---- */
+
+  function light(hex) { // how bright a colour looks, from 0 to 1
+    return [1, 3, 5].reduce(function (sum, at, i) {
+      var c = parseInt(hex.substr(at, 2), 16) / 255;
+      return sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    }, 0);
+  }
+  // Applies a look to an element. Text switches between dark and light so it stays readable on any colour.
+  // failed is called if the background image will not load.
+  function dress(el, look, failed) {
+    look = look || {};
+    var old = el.querySelector(':scope > .backdrop');
+    if (old) old.remove();
+    el.classList.remove('has-image');
+    [['page', '--door', '--paint'], ['lock', '--brass', '--on-lock']].forEach(function (set) {
+      var colour = look[set[0]];
+      if (!/^#[0-9a-f]{6}$/i.test(colour || '')) { el.style.removeProperty(set[1]); el.style.removeProperty(set[2]); return; }
+      el.style.setProperty(set[1], colour);
+      el.style.setProperty(set[2], light(colour) > 0.2 ? '#1b2226' : '#ffffff');
+    });
+    var image = look.image || '';
+    if (!/^([a-z]{1,20}|https:\/\/\S+)$/.test(image)) return;
+    var img = document.createElement('img');
+    img.className = 'backdrop'; img.alt = ''; img.referrerPolicy = 'no-referrer';
+    img.onload = function () { el.classList.add('has-image'); };
+    img.onerror = function () { img.remove(); el.classList.remove('has-image'); if (failed) failed(); };
+    img.src = image.indexOf('https://') === 0 ? image : 'padlock-files/backgrounds/' + image + '.svg';
+    el.prepend(img);
+  }
+
   window.Padlock = {
+    dress: dress,
     ask: ask, tidyId: tidyId,
     supported: !!subtle, read: read, check: check, make: make, reveal: reveal,
     openVault: openVault, lockVault: lockVault, b64: b64

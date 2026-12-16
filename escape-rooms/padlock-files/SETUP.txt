@@ -48,5 +48,7 @@ FORGOTTEN PASSWORD
    resetPassword in the toolbar, then press Run.
 
 UPDATING THE SCRIPT LATER
-   Choose Deploy, Manage deployments, the pencil, then Version: New version.
-   This keeps the same address. A "New deployment" would change it.
+   Replace all the code with the new padlock-server.gs and save. You can
+   leave the password line blank: your password and padlocks are kept.
+   Then choose Deploy, Manage deployments, the pencil, then Version: New version.
+   Press Deploy. This keeps the same address. A "New deployment" would change it.
