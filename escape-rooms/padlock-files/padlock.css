@@ -28,14 +28,26 @@ button { cursor: pointer; }
 .door h1 { color: var(--paint); font-size: clamp(2rem, 6vw, 3.2rem); text-align: center; }
 .door .how { color: var(--paint); margin: 10px 0 18px; text-align: center; max-width: 34em; text-wrap: balance; }
 .lock { width: 100%; display: flex; flex-direction: column; align-items: center; }
-.shackle { width: 190px; height: 130px; margin-bottom: -26px; overflow: visible; }
+.shackle {
+  width: 190px; height: 130px; margin-bottom: -26px; overflow: visible;
+  transform: perspective(700px) rotateY(0deg); transform-origin: 14.2% 50%; /* turns about its long leg */
+  transition: transform .45s ease-in-out;
+}
 .body {
   position: relative; width: fit-content; max-width: 100%; padding: 22px clamp(10px, 3vw, 30px) 26px;
   background: var(--brass); border-radius: 18px 18px 30px 30px; border-bottom: 8px solid var(--brass-dark); text-align: center;
-  transition: margin-top .5s cubic-bezier(.3,1.6,.5,1);
+  transition: margin-top .25s ease-in .4s;
 }
-/* The body drops away: one leg of the shackle stays in, the other comes free. */
-.lock.open .body { margin-top: 44px; }
+/* Opening: the body drops with a bounce, then the freed shackle swings round. Locking runs it backwards. */
+.lock.open .body { margin-top: 44px; transition: margin-top .5s cubic-bezier(.3,1.9,.5,1); }
+.lock.open .shackle { transform: perspective(700px) rotateY(-145deg); transition: transform .9s cubic-bezier(.35,1.35,.5,1) .4s; }
+.body.rattle { animation: rattle .4s ease-in-out; }
+@keyframes rattle { 20% { transform: translateX(-7px) rotate(-.6deg); } 45% { transform: translateX(6px) rotate(.6deg); } 70% { transform: translateX(-4px); } }
+.dial.click input { animation: click .35s ease-out; }
+@keyframes click { 35% { transform: translateY(-9px) scale(1.08); } }
+.status.arrive { animation: arrive .45s cubic-bezier(.3,1.5,.5,1); }
+@keyframes arrive { from { transform: translateY(-22px) scale(.9); opacity: 0; } }
+.timer { color: var(--paint); margin: 12px 0 0; min-height: 1.5em; text-align: center; font-variant-numeric: tabular-nums; }
 .dials { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px clamp(5px, 1vw, 10px); }
 .dial { width: clamp(50px, 8vw, 68px); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .dial .pos { font-weight: 600; font-size: 1rem; line-height: 1.4; }
@@ -95,4 +107,7 @@ dialog .qr { width: min(88vw, 72vh); margin: 2vh auto; }
   .dial .mark span { display: none; }
   .vents { margin-bottom: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .body { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .lock .body, .lock .shackle { transition: none !important; }
+  .body.rattle, .dial.click input, .status.arrive { animation: none; }
+}

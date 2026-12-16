@@ -12,7 +12,7 @@ description: Enter the code from your paper escape room to open the padlock.
 <title>Escape room padlock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="padlock-files/padlock.css">
+<link rel="stylesheet" href="padlock-files/padlock.css?v=2">
 </head>
 <body>
 <main class="door">
@@ -30,16 +30,23 @@ description: Enter the code from your paper escape room to open the padlock.
     </div>
   </form>
   <p class="status" id="status" role="status"></p>
+  <p class="timer" id="timer"></p>
   <button class="btn plain again" id="again" type="button" hidden>Lock it again</button>
   <footer><a href="padlock-teacher.html">Teacher page</a></footer>
 </main>
 <script src="padlock-files/padlock-config.js"></script>
-<script src="padlock-files/padlock.js"></script>
+<script src="padlock-files/padlock.js?v=2"></script>
 <script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var lock, dials = [], tries = 0, busy = false, until = 0, timer;
+  var isOpen = false, deadline = 0; // deadline: when to lock again, or to clear the digits
+  var still = matchMedia('(prefers-reduced-motion: reduce)');
+  function pause(ms) { return new Promise(function (r) { setTimeout(r, still.matches ? 0 : ms); }); }
+  function play(el, name) {
+    el.classList.remove(name); void el.offsetWidth; el.classList.add(name);
+  }
 
   function say(heading, text) {
     $('status').textContent = '';
@@ -65,7 +72,7 @@ description: Enter the code from your paper escape room to open the padlock.
     input.type = 'text'; input.inputMode = 'numeric'; input.autocomplete = 'off';
     var mark = document.createElement('span'); mark.className = 'mark'; mark.setAttribute('aria-hidden', 'true');
     var up = arrow(true, 'Digit ' + (i + 1) + ' up'), down = arrow(false, 'Digit ' + (i + 1) + ' down');
-    var dial = { input: input, set: set, show: show, buttons: [up, down] };
+    var dial = { box: box, input: input, set: set, show: show, buttons: [up, down] };
 
     function show(right) {
       box.classList.toggle('right', right === true);
@@ -140,10 +147,11 @@ description: Enter the code from your paper escape room to open the padlock.
     try {
       var result = await Padlock.check(lock, entries);
       tries++;
-      if (result.open) return opened(result.message);
+      if (result.open) { await opened(result.message); return; }
       freeze(false);
       var right = (result.marks || []).filter(function (m) { return m === true; }).length;
       var anyWrong = !result.marks || result.marks.indexOf(false) > -1;
+      if (anyWrong) play(document.querySelector('.body'), 'rattle');
       if (lock.mode === 'which') {
         dials.forEach(function (d, i) { d.show(result.marks[i]); });
         if (anyWrong) say(right + ' of ' + lock.length + ' digits right', 'Go back to the puzzles for the digits marked wrong.');
@@ -157,24 +165,58 @@ description: Enter the code from your paper escape room to open the padlock.
     } catch (err) {
       freeze(false); tick();
       say('The code could not be checked', 'Reload the page and try again.');
-    } finally { busy = false; }
+    } finally { busy = false; active(); }
   };
 
-  function opened(message) {
-    dials.forEach(function (d) { d.show(true); });
-    $('lock').classList.add('open');
-    $('go').hidden = true; $('again').hidden = false;
+  async function opened(message) {
+    isOpen = true;
     var time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    say('The padlock is open!', (message ? message + '\n' : '') + 'Opened at ' + time + ' after ' + count(tries, 'try').replace('trys', 'tries') + '.');
+    var note = 'Opened at ' + time + ' after ' + (tries === 1 ? '1 try.' : tries + ' tries.');
+    $('go').textContent = 'Open';
+    $('status').textContent = '';
+    // The dials click into place one at a time, then the padlock springs open.
+    for (var i = 0; i < dials.length; i++) {
+      dials[i].show(true); play(dials[i].box, 'click');
+      await pause(90);
+    }
+    await pause(250);
+    $('lock').classList.add('open');
+    await pause(900);
+    say('The padlock is open!', (message ? message + '\n' : '') + note);
+    play($('status'), 'arrive');
+    $('again').hidden = false;
+    deadline = lock.relock ? Date.now() + lock.relock * 1000 : 0;
   }
 
-  $('again').onclick = function () {
-    tries = 0; freeze(false);
-    dials.forEach(function (d) { d.set(''); d.show(null); });
+  function clearDigits() {
+    tries = 0; deadline = 0;
+    dials.forEach(function (d) { d.set(''); d.show(null); d.box.classList.remove('click'); });
+    $('status').textContent = ''; $('timer').textContent = '';
+  }
+  function lockAgain() {
+    isOpen = false; freeze(false); clearDigits();
     $('lock').classList.remove('open');
-    $('go').hidden = false; $('again').hidden = true; $('status').textContent = '';
-    tick(); dials[0].input.focus();
-  };
+    $('again').hidden = true;
+    tick();
+  }
+  $('again').onclick = function () { lockAgain(); dials[0].input.focus(); };
+
+  // Any touch, click or key press restarts the countdown to clearing the digits.
+  function active() {
+    if (!lock || isOpen || busy) return;
+    var used = dials.some(function (d) { return d.input.value; }) || $('status').textContent;
+    deadline = lock.clear && used ? Date.now() + lock.clear * 1000 : 0;
+  }
+  ['pointerup', 'keyup', 'input', 'click'].forEach(function (type) { document.addEventListener(type, active); });
+
+  setInterval(function () {
+    if (!deadline || busy) { if ($('timer').textContent) $('timer').textContent = ''; return; }
+    var left = Math.ceil((deadline - Date.now()) / 1000);
+    if (left <= 0) return isOpen ? lockAgain() : clearDigits();
+    var length = left >= 60 ? Math.floor(left / 60) + ' min ' + left % 60 + ' s' : left + ' s';
+    $('timer').textContent = isOpen ? 'Locks again in ' + length
+      : left <= 10 ? 'Still there? The digits clear in ' + length : '';
+  }, 250);
 
   async function start() {
     if (!Padlock.supported) return say('This browser cannot open the padlock', 'Use an up-to-date browser and an address that starts with https.');

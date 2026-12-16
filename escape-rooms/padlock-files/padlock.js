@@ -64,7 +64,7 @@
     var lookup = await aes(unb64(keys.look), iv, enc.encode(opts.code), true);
     var message = await aes(await codeKey(salt, opts.code), ZERO, enc.encode(opts.message), true);
     var body = join([
-      [1, n, MODES.indexOf(opts.mode), opts.wait / 5], salt, join(digits), iv, lookup,
+      [2, n, MODES.indexOf(opts.mode), opts.wait / 5, opts.relock / 5, opts.clear / 5], salt, join(digits), iv, lookup,
       [message.length >> 8, message.length & 255], message, enc.encode(opts.title)
     ]);
     var signer = await subtle.importKey('pkcs8', unb64(keys.sign),
@@ -75,7 +75,7 @@
 
   async function reveal(lock, keys) {
     return {
-      title: lock.title, mode: lock.mode, wait: lock.wait,
+      title: lock.title, mode: lock.mode, wait: lock.wait, relock: lock.relock, clear: lock.clear,
       code: dec.decode(await aes(unb64(keys.look), lock.iv, lock.lookup, false))
     };
   }
@@ -88,10 +88,14 @@
     var key = await subtle.importKey('raw', unb64(pub),
       { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
     var ok = await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig, body);
-    if (!ok || body[0] !== 1) throw new Error('Not a valid padlock');
+    if (!ok || body[0] < 1 || body[0] > 2) throw new Error('Not a valid padlock');
     var at = 4;
     function take(n) { at += n; return body.slice(at - n, at); }
-    var lock = { length: body[1], mode: MODES[body[2]], wait: body[3] * 5 };
+    var lock = { length: body[1], mode: MODES[body[2]], wait: body[3] * 5, relock: 0, clear: 0 };
+    if (body[0] === 2) { // version 1 links, made before these settings existed, still work
+      var times = take(2);
+      lock.relock = times[0] * 5; lock.clear = times[1] * 5;
+    }
     lock.salt = take(8);
     lock.id = b64(lock.salt);
     lock.digits = [];
