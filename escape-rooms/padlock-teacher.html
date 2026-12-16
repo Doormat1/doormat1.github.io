@@ -12,7 +12,7 @@ navigation_exclude: true
 <title>Set the padlock code</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="padlock-files/padlock.css?v=2">
+<link rel="stylesheet" href="padlock-files/padlock.css?v=3">
 </head>
 <body class="desk">
 <main class="sheet">
@@ -27,6 +27,15 @@ navigation_exclude: true
 
   <div id="inside" hidden>
     <form class="panel" id="maker" autocomplete="off">
+      <div class="existing" id="existing" hidden>
+        <div class="row">
+          <label class="field"><b>Change an old padlock</b>
+            <input type="text" id="oldId" maxlength="8" placeholder="Room code" spellcheck="false"></label>
+          <button class="btn plain" type="button" id="loadOld">Open it</button>
+          <button class="btn plain" type="button" id="startNew" hidden>Make a new one instead</button>
+        </div>
+        <p class="note" id="oldNote" role="status"></p>
+      </div>
       <label class="field"><b>Escape room name</b>
         <small>Students see this above the padlock.</small>
         <input type="text" id="name" maxlength="60" required></label>
@@ -69,20 +78,21 @@ navigation_exclude: true
       <label class="field"><b>Message when it opens (optional)</b>
         <small>Stays scrambled until the code is right.</small>
         <input type="text" id="message" maxlength="140"></label>
-      <button class="btn" type="submit">Make padlock link</button>
+      <button class="btn" type="submit" id="makeIt">Make padlock link</button>
       <p class="note" id="makeNote" role="status"></p>
     </form>
 
     <section class="panel" id="result" hidden>
       <h2 id="resultTitle" tabindex="-1"></h2>
-      <p>Share this link or QR code with your class. It works straight away, and links you made earlier keep their own codes.</p>
+      <p class="short" id="shortCode" hidden></p>
+      <p id="shareHow">Share this link or QR code with your class. It works straight away, and links you made earlier keep their own codes.</p>
       <div class="result">
         <div class="qr" id="qr"></div>
         <div>
           <label class="field"><b>Student link</b><input type="text" id="link" readonly></label>
           <div class="row">
             <button class="btn" type="button" id="copyLink">Copy link</button>
-            <button class="btn plain" type="button" id="board">Show QR on the board</button>
+            <button class="btn plain" type="button" id="board">Show on the board</button>
             <button class="btn plain" type="button" id="test">Test it</button>
           </div>
           <p class="note" id="linkNote" role="status"></p>
@@ -105,7 +115,7 @@ navigation_exclude: true
       <p class="note" id="lockNote" role="status"></p>
     </details>
 
-    <details class="panel">
+    <details class="panel" id="lookPanel">
       <summary>Look up the code for an old link</summary>
       <form id="lookup">
         <label class="field"><b>Student link</b><input type="text" id="oldLink" required></label>
@@ -116,14 +126,14 @@ navigation_exclude: true
 
     <details class="panel">
       <summary>Change the teacher password</summary>
-      <p>Links you have already shared keep working. The new password starts once you save the new settings to GitHub.</p>
+      <p id="passHow">Links you have already shared keep working. The new password starts once you save the new settings to GitHub.</p>
       <form id="rename">
         <label class="field"><b>New password</b>
           <small>At least 12 characters. Three or four unrelated words work well.</small>
           <input type="password" id="new1" autocomplete="new-password" minlength="12" required></label>
         <label class="field"><b>New password again</b>
           <input type="password" id="new2" autocomplete="new-password" required></label>
-        <button class="btn" type="submit">Make new settings</button>
+        <button class="btn" type="submit" id="passGo">Make new settings</button>
         <p class="note" id="passNote" role="status"></p>
       </form>
       <div id="passSave" hidden>
@@ -139,12 +149,14 @@ navigation_exclude: true
 
 <dialog id="big" aria-labelledby="bigTitle">
   <h2 id="bigTitle"></h2>
+  <p id="bigHow" hidden></p>
+  <p class="short" id="bigCode" hidden></p>
   <div class="qr" id="bigQr"></div>
   <button class="btn" type="button" id="closeBig">Close</button>
 </dialog>
 
 <script src="padlock-files/padlock-config.js"></script>
-<script src="padlock-files/padlock.js?v=2"></script>
+<script src="padlock-files/padlock.js?v=3"></script>
 <script src="padlock-files/qrcode.js"></script>
 <script>
 (function () {
@@ -153,6 +165,50 @@ navigation_exclude: true
   var $ = function (id) { return document.getElementById(id); };
   var keys, made, newVault;
   var config = Object.assign({}, window.PADLOCK_CONFIG); // what should be on GitHub
+
+  var server = config.server, password, editing = null; // editing: the short code being changed
+
+  var PROBLEMS = {
+    offline: 'Cannot reach the padlock server. Check the internet connection and try again.',
+    password: 'That password is wrong. Check it and try again.',
+    nopassword: 'The padlock server has no password yet. Follow step 1 in SETUP.txt.',
+    missing: 'No padlock has that room code. Check each letter and number.',
+    invalid: 'Some of those details are not valid. Check them and try again.'
+  };
+  function problem(error) { return PROBLEMS[error] || 'The padlock server had a problem. Wait a moment and try again.'; }
+  function ask(action, details) { return Padlock.ask(server, action, Object.assign({ password: password }, details)); }
+
+  function fill(lock) {
+    $('name').value = lock.title; $('code').value = lock.code; $('mode').value = lock.mode; $('wait').value = lock.wait;
+    $('relock').value = lock.relock; $('clear').value = lock.clear; $('message').value = lock.message || '';
+  }
+  function edit(id) {
+    editing = id;
+    $('startNew').hidden = !id;
+    $('makeIt').textContent = id ? 'Save changes to ' + id : 'Make padlock';
+    $('result').hidden = true; note('makeNote', '');
+  }
+  function useServer() {
+    $('existing').hidden = false; $('lookPanel').hidden = true;
+    $('passHow').textContent = 'This changes it straight away for every teacher who uses this padlock page.';
+    $('passGo').textContent = 'Change password';
+    $('shareHow').textContent = 'This is the room code. Students can type it on the padlock page, scan the QR code or use the link.';
+    $('wait').value = '30';
+    edit(null);
+  }
+  $('loadOld').onclick = async function () {
+    var id = Padlock.tidyId($('oldId').value);
+    if (!id) return note('oldNote', 'Type the room code first.', 'bad');
+    note('oldNote', 'Opening…');
+    var got = await ask('load', { id: id });
+    if (got.error) return note('oldNote', problem(got.error), 'bad');
+    fill(got.lock); edit(id);
+    note('oldNote', 'You are changing ' + id + '. Students keep using the same room code.', 'good');
+  };
+  $('oldId').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('loadOld').click(); } };
+  $('startNew').onclick = function () {
+    edit(null); $('oldId').value = ''; note('oldNote', 'Saving will now make a new padlock with its own room code.');
+  };
 
   function note(id, text, kind) { $(id).textContent = text; $(id).className = 'note ' + (kind || ''); }
   function settings() {
@@ -166,6 +222,17 @@ navigation_exclude: true
 
   $('gate').onsubmit = async function (e) {
     e.preventDefault();
+    if (server) {
+      note('gateNote', 'Checking…');
+      password = $('password').value;
+      var got = await ask('login');
+      if (got.error) { note('gateNote', problem(got.error), 'bad'); $('password').select(); return; }
+      $('password').value = '';
+      useServer();
+      $('gate').hidden = true; $('inside').hidden = false;
+      $('name').focus();
+      return;
+    }
     if (!Padlock.supported) return note('gateNote', 'Use an up-to-date browser and an address that starts with https.', 'bad');
     note('gateNote', 'Checking…');
     try { keys = await Padlock.openVault(config.vault, $('password').value); }
@@ -173,8 +240,7 @@ navigation_exclude: true
     $('password').value = '';
     try {
       var now = await Padlock.reveal(await Padlock.read(config.lock, config.pub), keys);
-      $('name').value = now.title; $('code').value = now.code; $('mode').value = now.mode; $('wait').value = now.wait;
-      $('relock').value = now.relock; $('clear').value = now.clear;
+      fill(now);
     } catch (err) { $('wait').value = '30'; }
     $('gate').hidden = true; $('inside').hidden = false;
     $('name').focus();
@@ -185,25 +251,45 @@ navigation_exclude: true
     var code = $('code').value.replace(/[\s-]/g, ''), title = $('name').value.trim();
     if (!title) return note('makeNote', 'Give the escape room a name.', 'bad');
     if (!/^\d{3,12}$/.test(code)) return note('makeNote', 'The code needs 3 to 12 digits, with no letters.', 'bad');
-    note('makeNote', 'Making the padlock…');
-    var payload = await Padlock.make({
+    note('makeNote', editing ? 'Saving…' : 'Making the padlock…');
+    var lock = {
       code: code, title: title, mode: $('mode').value, wait: Number($('wait').value),
       relock: Number($('relock').value), clear: Number($('clear').value), message: $('message').value.trim()
-    }, keys);
+    };
+    var payload;
+    if (server) {
+      $('makeIt').disabled = true;
+      var got = await ask('save', { id: editing, lock: lock });
+      $('makeIt').disabled = false;
+      if (got.error) return note('makeNote', problem(got.error), 'bad');
+      payload = got.id;
+      $('oldId').value = payload; note('oldNote', ''); edit(payload);
+    } else {
+      payload = await Padlock.make(lock, keys);
+    }
     made = { payload: payload, title: title, url: new URL('padlock.html', location.href.split('#')[0]).href + '#' + payload };
     note('makeNote', '');
     note('linkNote', ''); note('lockNote', '');
     $('resultTitle').textContent = title + ': ' + code.length + '-digit padlock ready';
+    if (server) {
+      $('shortCode').textContent = $('bigCode').textContent = payload;
+      $('bigHow').textContent = 'Room code for ' + made.url.split('#')[0].replace(/^https?:\/\//, '');
+      $('shortCode').hidden = $('bigCode').hidden = $('bigHow').hidden = false;
+      $('big').classList.add('has-code');
+    }
     $('link').value = made.url;
     var qr = qrcode(0, 'L'); qr.addData(made.url); qr.make();
     var svg = qr.createSvgTag({ scalable: true, margin: 4 });
     $('qr').innerHTML = svg; $('bigQr').innerHTML = svg;
     $('bigTitle').textContent = title;
-    $('result').hidden = false; $('permanent').hidden = false;
+    $('result').hidden = false; $('permanent').hidden = !!server;
     $('resultTitle').focus();
   };
   // A link only matches the form it was made from, so hide it when the form changes.
-  $('maker').oninput = function () { $('result').hidden = true; $('permanent').hidden = true; note('makeNote', ''); };
+  $('maker').oninput = function (e) {
+    if (e.target.id === 'oldId') return;
+    $('result').hidden = true; $('permanent').hidden = true; note('makeNote', '');
+  };
 
   $('copyLink').onclick = function () { copy(made.url, 'linkNote', 'Link copied.'); };
   $('test').onclick = function () { window.open(made.url, '_blank', 'noopener'); };
@@ -232,6 +318,13 @@ navigation_exclude: true
   $('rename').onsubmit = async function (e) {
     e.preventDefault();
     if ($('new1').value !== $('new2').value) return note('passNote', 'The two passwords do not match.', 'bad');
+    if (server) {
+      note('passNote', 'Changing…');
+      var next = $('new1').value, got = await ask('password', { next: next });
+      if (got.error) return note('passNote', problem(got.error), 'bad');
+      password = next; $('new1').value = $('new2').value = '';
+      return note('passNote', 'Password changed. Tell any other teachers who use this page.', 'good');
+    }
     note('passNote', 'Making new settings…');
     newVault = await Padlock.lockVault(keys, $('new1').value);
     $('new1').value = $('new2').value = '';
