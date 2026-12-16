@@ -1,0 +1,222 @@
+---
+layout: null
+title: "Padlock teacher page"
+navigation_exclude: true
+---
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Set the padlock code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="padlock-files/padlock.css">
+</head>
+<body class="desk">
+<main class="sheet">
+  <h1>Set the padlock code</h1>
+
+  <form class="panel" id="gate">
+    <label class="field"><b>Teacher password</b>
+      <input type="password" id="password" autocomplete="current-password" required></label>
+    <button class="btn" type="submit">Unlock</button>
+    <p class="note" id="gateNote" role="status"></p>
+  </form>
+
+  <div id="inside" hidden>
+    <form class="panel" id="maker" autocomplete="off">
+      <label class="field"><b>Escape room name</b>
+        <small>Students see this above the padlock.</small>
+        <input type="text" id="name" maxlength="60" required></label>
+      <label class="field"><b>Padlock code</b>
+        <small>3 to 12 digits, in order. The padlock gets one dial for each digit.</small>
+        <input type="text" id="code" class="code" inputmode="numeric" maxlength="24" required></label>
+      <label class="field"><b>After a wrong try, show students</b>
+        <select id="mode">
+          <option value="which">Which digits are right</option>
+          <option value="count">Only how many digits are right</option>
+          <option value="none">Only that the code is wrong (hardest to cheat)</option>
+        </select></label>
+      <label class="field"><b>Wait after a wrong try</b>
+        <small>Stops students clicking through every number instead of solving the puzzles.</small>
+        <select id="wait">
+          <option value="0">No wait</option><option value="15">15 seconds</option>
+          <option value="30">30 seconds</option><option value="60">1 minute</option>
+          <option value="120">2 minutes</option>
+        </select></label>
+      <label class="field"><b>Message when it opens (optional)</b>
+        <small>Stays scrambled until the code is right.</small>
+        <input type="text" id="message" maxlength="140"></label>
+      <button class="btn" type="submit">Make padlock link</button>
+      <p class="note" id="makeNote" role="status"></p>
+    </form>
+
+    <section class="panel" id="result" hidden>
+      <h2 id="resultTitle" tabindex="-1"></h2>
+      <p>Share this link or QR code with your class. It works straight away, and links you made earlier keep their own codes.</p>
+      <div class="result">
+        <div class="qr" id="qr"></div>
+        <div>
+          <label class="field"><b>Student link</b><input type="text" id="link" readonly></label>
+          <div class="row">
+            <button class="btn" type="button" id="copyLink">Copy link</button>
+            <button class="btn plain" type="button" id="board">Show QR on the board</button>
+            <button class="btn plain" type="button" id="test">Test it</button>
+          </div>
+          <p class="note" id="linkNote" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <details class="panel" id="permanent" hidden>
+      <summary>Use this code on the main padlock page</summary>
+      <p>Do this if you want the plain padlock address, with no special link, to use the new code. You need access to the GitHub repository.</p>
+      <ol class="steps">
+        <li>Copy the new settings.</li>
+        <li>Open the settings file on GitHub, select everything in it and paste over the top.</li>
+        <li>Commit the change. The page updates in a minute or two.</li>
+      </ol>
+      <div class="row">
+        <button class="btn" type="button" data-copy="lock">Copy settings</button>
+        <button class="btn plain" type="button" data-github>Open file on GitHub</button>
+      </div>
+      <p class="note" id="lockNote" role="status"></p>
+    </details>
+
+    <details class="panel">
+      <summary>Look up the code for an old link</summary>
+      <form id="lookup">
+        <label class="field"><b>Student link</b><input type="text" id="oldLink" required></label>
+        <button class="btn" type="submit">Show code</button>
+        <p class="note" id="lookNote" role="status"></p>
+      </form>
+    </details>
+
+    <details class="panel">
+      <summary>Change the teacher password</summary>
+      <p>Links you have already shared keep working. The new password starts once you save the new settings to GitHub.</p>
+      <form id="rename">
+        <label class="field"><b>New password</b>
+          <small>At least 12 characters. Three or four unrelated words work well.</small>
+          <input type="password" id="new1" autocomplete="new-password" minlength="12" required></label>
+        <label class="field"><b>New password again</b>
+          <input type="password" id="new2" autocomplete="new-password" required></label>
+        <button class="btn" type="submit">Make new settings</button>
+        <p class="note" id="passNote" role="status"></p>
+      </form>
+      <div id="passSave" hidden>
+        <p>Copy the settings, open the file on GitHub, paste over everything in it, then commit.</p>
+        <div class="row">
+          <button class="btn" type="button" data-copy="pass">Copy settings</button>
+          <button class="btn plain" type="button" data-github>Open file on GitHub</button>
+        </div>
+      </div>
+    </details>
+  </div>
+</main>
+
+<dialog id="big" aria-labelledby="bigTitle">
+  <h2 id="bigTitle"></h2>
+  <div class="qr" id="bigQr"></div>
+  <button class="btn" type="button" id="closeBig">Close</button>
+</dialog>
+
+<script src="padlock-files/padlock-config.js"></script>
+<script src="padlock-files/padlock.js"></script>
+<script src="padlock-files/qrcode.js"></script>
+<script>
+(function () {
+  'use strict';
+  var FILE_ON_GITHUB = 'https://github.com/doormat1/doormat1.github.io/edit/main/escape-rooms/padlock-files/padlock-config.js';
+  var $ = function (id) { return document.getElementById(id); };
+  var keys, made, newVault;
+  var config = Object.assign({}, window.PADLOCK_CONFIG); // what should be on GitHub
+
+  function note(id, text, kind) { $(id).textContent = text; $(id).className = 'note ' + (kind || ''); }
+  function settings() {
+    return '// Escape room padlock settings. Make new ones on padlock-teacher.html, not by hand.\n' +
+      'window.PADLOCK_CONFIG = ' + JSON.stringify(config, null, 2) + ';\n';
+  }
+  async function copy(text, noteId, done) {
+    try { await navigator.clipboard.writeText(text); note(noteId, done, 'good'); return true; }
+    catch (e) { note(noteId, 'Your browser blocked copying. Allow clipboard access for this site, then try again.', 'bad'); }
+  }
+
+  $('gate').onsubmit = async function (e) {
+    e.preventDefault();
+    if (!Padlock.supported) return note('gateNote', 'Use an up-to-date browser and an address that starts with https.', 'bad');
+    note('gateNote', 'Checking…');
+    try { keys = await Padlock.openVault(config.vault, $('password').value); }
+    catch (err) { note('gateNote', 'That password is wrong. Check it and try again.', 'bad'); $('password').select(); return; }
+    $('password').value = '';
+    try {
+      var now = await Padlock.reveal(await Padlock.read(config.lock, config.pub), keys);
+      $('name').value = now.title; $('code').value = now.code; $('mode').value = now.mode; $('wait').value = now.wait;
+    } catch (err) { $('wait').value = '30'; }
+    $('gate').hidden = true; $('inside').hidden = false;
+    $('name').focus();
+  };
+
+  $('maker').onsubmit = async function (e) {
+    e.preventDefault();
+    var code = $('code').value.replace(/[\s-]/g, ''), title = $('name').value.trim();
+    if (!title) return note('makeNote', 'Give the escape room a name.', 'bad');
+    if (!/^\d{3,12}$/.test(code)) return note('makeNote', 'The code needs 3 to 12 digits, with no letters.', 'bad');
+    note('makeNote', 'Making the padlock…');
+    var payload = await Padlock.make({
+      code: code, title: title, mode: $('mode').value, wait: Number($('wait').value), message: $('message').value.trim()
+    }, keys);
+    made = { payload: payload, title: title, url: new URL('padlock.html', location.href.split('#')[0]).href + '#' + payload };
+    note('makeNote', '');
+    note('linkNote', ''); note('lockNote', '');
+    $('resultTitle').textContent = title + ': ' + code.length + '-digit padlock ready';
+    $('link').value = made.url;
+    var qr = qrcode(0, 'L'); qr.addData(made.url); qr.make();
+    var svg = qr.createSvgTag({ scalable: true, margin: 4 });
+    $('qr').innerHTML = svg; $('bigQr').innerHTML = svg;
+    $('bigTitle').textContent = title;
+    $('result').hidden = false; $('permanent').hidden = false;
+    $('resultTitle').focus();
+  };
+  // A link only matches the form it was made from, so hide it when the form changes.
+  $('maker').oninput = function () { $('result').hidden = true; $('permanent').hidden = true; note('makeNote', ''); };
+
+  $('copyLink').onclick = function () { copy(made.url, 'linkNote', 'Link copied.'); };
+  $('test').onclick = function () { window.open(made.url, '_blank', 'noopener'); };
+  $('board').onclick = function () { $('big').showModal(); };
+  $('closeBig').onclick = function () { $('big').close(); };
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.onclick = function () {
+      // Each button saves only its own change, so a new password never changes the code.
+      if (b.dataset.copy === 'lock') config.lock = made.payload; else config.vault = newVault;
+      copy(settings(), b.dataset.copy + 'Note', 'Settings copied. Now open the file on GitHub.');
+    };
+  });
+  document.querySelectorAll('[data-github]').forEach(function (b) {
+    b.onclick = function () { window.open(FILE_ON_GITHUB, '_blank', 'noopener'); };
+  });
+
+  $('lookup').onsubmit = async function (e) {
+    e.preventDefault();
+    try {
+      var text = $('oldLink').value.trim().split('#')[1];
+      var old = await Padlock.reveal(await Padlock.read(text, config.pub), keys);
+      note('lookNote', old.title + ': ' + old.code, 'good');
+    } catch (err) { note('lookNote', 'That is not a complete padlock link. Copy the whole address, including the part after #.', 'bad'); }
+  };
+
+  $('rename').onsubmit = async function (e) {
+    e.preventDefault();
+    if ($('new1').value !== $('new2').value) return note('passNote', 'The two passwords do not match.', 'bad');
+    note('passNote', 'Making new settings…');
+    newVault = await Padlock.lockVault(keys, $('new1').value);
+    $('new1').value = $('new2').value = '';
+    $('passSave').hidden = false;
+    note('passNote', 'New settings ready. Save them to GitHub to finish.', 'good');
+  };
+})();
+</script>
+</body>
+</html>
