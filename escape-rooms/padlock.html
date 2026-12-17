@@ -194,6 +194,7 @@ description: Enter the code from your paper escape room to open the padlock.
 
   async function opened(message) {
     isOpen = true;
+    dials.forEach(function (d) { d.set(''); }); // never leave the winning code on screen
     var time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     var note = 'Opened at ' + time + ' after ' + (tries === 1 ? '1 try.' : tries + ' tries.');
     $('go').textContent = 'Open';
