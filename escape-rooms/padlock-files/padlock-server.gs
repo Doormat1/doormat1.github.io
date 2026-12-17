@@ -41,7 +41,7 @@ function doPost(e) {
 function info(ask) {
   const lock = find(ask.id);
   if (!lock) return { error: 'missing' };
-  return { title: lock.title, length: lock.code.length, mode: lock.mode, wait: lock.wait, relock: lock.relock, clear: lock.clear };
+  return { title: lock.title, length: lock.code.length, mode: lock.mode, wait: lock.wait, relock: lock.relock, clear: lock.clear, look: lock.look };
 }
 
 // The right code never leaves this server. Students only ever get back what the teacher chose to show.
@@ -69,7 +69,8 @@ function check(ask) {
 
 /* ---- teachers: every one of these needs the password ---- */
 
-function login(ask) { return refuse(ask) || { ok: true }; }
+// The version tells the website what this script can do.
+function login(ask) { return refuse(ask) || { ok: true, version: 2 }; }
 
 function load(ask) {
   const no = refuse(ask);
@@ -85,7 +86,7 @@ function save(ask) {
   const lock = {
     title: String(from.title || '').trim().slice(0, 60), code: String(from.code || ''), mode: from.mode,
     wait: seconds(from.wait), relock: seconds(from.relock), clear: seconds(from.clear),
-    message: String(from.message || '').trim().slice(0, 140), used: today()
+    message: String(from.message || '').trim().slice(0, 140), look: tidyLook(from.look), used: today()
   };
   if (!lock.title || !/^\d{3,12}$/.test(lock.code) || MODES.indexOf(lock.mode) < 0) return { error: 'invalid' };
 
@@ -116,6 +117,16 @@ function changePassword(ask) {
 
 function tidy(id) { return String(id || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
 function seconds(n) { return Math.max(0, Math.min(600, Math.round(Number(n) || 0))); }
+function tidyLook(look) {
+  look = look || {};
+  const colour = function (c) { return /^#[0-9a-f]{6}$/i.test(c) ? c : undefined; };
+  const image = String(look.image || '');
+  // Either the name of a ready-made background or the address of an image.
+  return {
+    page: colour(look.page), lock: colour(look.lock),
+    image: /^[a-z]{1,20}$/.test(image) || /^https:\/\/\S{4,500}$/.test(image) ? image : undefined
+  };
+}
 function today() { return new Date().toISOString().slice(0, 10); }
 function find(id) {
   const text = tidy(id) && props.getProperty('lock ' + tidy(id));

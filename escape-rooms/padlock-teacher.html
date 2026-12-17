@@ -12,7 +12,7 @@ navigation_exclude: true
 <title>Set the padlock code</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="padlock-files/padlock.css?v=3">
+<link rel="stylesheet" href="padlock-files/padlock.css?v=4">
 </head>
 <body class="desk">
 <main class="sheet">
@@ -78,6 +78,34 @@ navigation_exclude: true
       <label class="field"><b>Message when it opens (optional)</b>
         <small>Stays scrambled until the code is right.</small>
         <input type="text" id="message" maxlength="140"></label>
+      <fieldset class="look" id="look" hidden>
+        <legend>Colours and background</legend>
+        <div>
+          <label class="field"><b>Background</b>
+            <select id="scene">
+              <option value="">Plain locker door</option>
+              <option value="lab">Science lab</option>
+              <option value="space">Space</option>
+              <option value="circuit">Circuit board</option>
+              <option value="winter">Winter</option>
+              <option value="link">Your own image…</option>
+            </select></label>
+          <label class="field" id="imageField" hidden><b>Image address</b>
+            <small>A link to the picture itself, starting with https. It often ends in .jpg or .png.</small>
+            <input type="text" id="image" inputmode="url" maxlength="500" spellcheck="false" placeholder="https://"></label>
+          <div class="colours">
+            <label class="field"><b>Page</b><input type="color" id="pageColour" value="#2f5d7c"></label>
+            <label class="field"><b>Padlock</b><input type="color" id="lockColour" value="#e3ae3b"></label>
+          </div>
+          <button class="btn plain" type="button" id="plainLook">Use the original look</button>
+          <p class="note" id="lookNote2" role="status"></p>
+        </div>
+        <div class="preview" id="preview" aria-hidden="true">
+          <strong id="previewName"></strong>
+          <svg viewBox="0 0 150 130"><path d="M47 66V42a28 28 0 0 1 56 0v24" fill="none" stroke="#7f8d96" stroke-width="14"/><path d="M47 66V42a28 28 0 0 1 56 0v24" fill="none" stroke="#c9d2d8" stroke-width="9"/><rect y="60" width="150" height="70" rx="10" fill="var(--brass-dark)"/><rect y="60" width="150" height="64" rx="10" fill="var(--brass)"/><g fill="#1b2226"><rect x="14" y="74" width="26" height="30" rx="3"/><rect x="46" y="74" width="26" height="30" rx="3"/><rect x="78" y="74" width="26" height="30" rx="3"/><rect x="110" y="74" width="26" height="30" rx="3"/></g><path d="M14 113h122" stroke="var(--on-lock)" stroke-width="3"/></svg>
+        </div>
+      </fieldset>
+      <p class="note" id="oldScript" hidden>To choose colours and backgrounds, update the padlock script in Google. See "Updating the script later" in SETUP.txt.</p>
       <button class="btn" type="submit" id="makeIt">Make padlock link</button>
       <p class="note" id="makeNote" role="status"></p>
     </form>
@@ -156,7 +184,7 @@ navigation_exclude: true
 </dialog>
 
 <script src="padlock-files/padlock-config.js"></script>
-<script src="padlock-files/padlock.js?v=3"></script>
+<script src="padlock-files/padlock.js?v=4"></script>
 <script src="padlock-files/qrcode.js"></script>
 <script>
 (function () {
@@ -182,18 +210,51 @@ navigation_exclude: true
     $('name').value = lock.title; $('code').value = lock.code; $('mode').value = lock.mode; $('wait').value = lock.wait;
     $('relock').value = lock.relock; $('clear').value = lock.clear; $('message').value = lock.message || '';
   }
+  // Each ready-made background comes with colours that suit it.
+  var SCENES = {
+    '': ['#2f5d7c', '#e3ae3b'], lab: ['#163f3d', '#e8b23e'], space: ['#171a3d', '#c9b8f0'],
+    circuit: ['#0f3527', '#d8b154'], winter: ['#1d3c57', '#c23b33']
+  };
+  function look() {
+    var scene = $('scene').value;
+    return { page: $('pageColour').value, lock: $('lockColour').value, image: scene === 'link' ? $('image').value.trim() : scene };
+  }
+  function colours(pair) { $('pageColour').value = pair[0]; $('lockColour').value = pair[1]; }
+  function preview() {
+    $('imageField').hidden = $('scene').value !== 'link';
+    $('previewName').textContent = $('name').value || 'Escape room name';
+    note('lookNote2', '');
+    Padlock.dress($('preview'), look(), function () {
+      note('lookNote2', 'That image will not load. Open the picture on its own in a browser tab, then copy that address.', 'bad');
+    });
+  }
+  function setLook(saved) {
+    saved = saved || {};
+    var image = saved.image || '', own = image.indexOf('https://') === 0;
+    $('scene').value = own ? 'link' : image; $('image').value = own ? image : '';
+    colours([saved.page || SCENES[''][0], saved.lock || SCENES[''][1]]);
+    preview();
+  }
+  $('scene').onchange = function () { if (SCENES[this.value]) colours(SCENES[this.value]); preview(); };
+  ['pageColour', 'lockColour'].forEach(function (id) { $(id).oninput = preview; });
+  $('image').onchange = preview;
+  $('name').addEventListener('input', function () { $('previewName').textContent = this.value || 'Escape room name'; });
+  $('plainLook').onclick = function () { setLook(); $('maker').oninput({ target: this }); };
+
   function edit(id) {
     editing = id;
     $('startNew').hidden = !id;
     $('makeIt').textContent = id ? 'Save changes to ' + id : 'Make padlock';
     $('result').hidden = true; note('makeNote', '');
   }
-  function useServer() {
+  function useServer(newScript) {
     $('existing').hidden = false; $('lookPanel').hidden = true;
     $('passHow').textContent = 'This changes it straight away for every teacher who uses this padlock page.';
     $('passGo').textContent = 'Change password';
     $('shareHow').textContent = 'This is the room code. Students can type it on the padlock page, scan the QR code or use the link.';
     $('wait').value = '30';
+    $('look').hidden = !newScript; $('oldScript').hidden = newScript;
+    setLook();
     edit(null);
   }
   $('loadOld').onclick = async function () {
@@ -202,7 +263,7 @@ navigation_exclude: true
     note('oldNote', 'Opening…');
     var got = await ask('load', { id: id });
     if (got.error) return note('oldNote', problem(got.error), 'bad');
-    fill(got.lock); edit(id);
+    fill(got.lock); setLook(got.lock.look); edit(id);
     note('oldNote', 'You are changing ' + id + '. Students keep using the same room code.', 'good');
   };
   $('oldId').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); $('loadOld').click(); } };
@@ -228,7 +289,7 @@ navigation_exclude: true
       var got = await ask('login');
       if (got.error) { note('gateNote', problem(got.error), 'bad'); $('password').select(); return; }
       $('password').value = '';
-      useServer();
+      useServer(got.version >= 2);
       $('gate').hidden = true; $('inside').hidden = false;
       $('name').focus();
       return;
@@ -258,6 +319,10 @@ navigation_exclude: true
     };
     var payload;
     if (server) {
+      lock.look = look();
+      if ($('scene').value === 'link' && !/^https:\/\/\S{4,}$/.test(lock.look.image)) {
+        return note('makeNote', 'The image address needs to start with https:// and have no spaces.', 'bad');
+      }
       $('makeIt').disabled = true;
       var got = await ask('save', { id: editing, lock: lock });
       $('makeIt').disabled = false;
