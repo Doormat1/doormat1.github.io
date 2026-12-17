@@ -8,7 +8,7 @@ title: Element Battleships
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Element Battleships</title>
-<meta name="claude:search" content="A periodic table battleships game for Year 7 students. Players hide a fleet of lab-equipment ships on the periodic table, then take turns calling a group and a period to fire at the other fleet, naming the element at each coordinate. Play against the computer, pass one device between two players, or play online on two devices with a share code, on easy, medium or hard levels. Bright sea-blue game housing with element tiles coloured by family.">
+<meta name="claude:search" content="A periodic table battleships game for Year 7 students. Players hide a fleet of lab-equipment ships on the periodic table, then take turns calling a group and a period to fire at the other fleet, naming the element at each coordinate. Play against the computer, pass one device between two players, or play online on two devices with a share code through a web relay, on easy, medium or hard levels. Bright sea-blue game housing with element tiles coloured by family.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -442,47 +442,68 @@ function cpuTurn(){const A=G.ai,free=ELS.filter(e=>!A.tried.has(e.k));let pick=n
   if(Math.random()<ch){const wr=ELS.filter(x=>x!==pick&&(x.g===pick.g||x.p===pick.p)).sort((x,y)=>Math.abs(x.g-pick.g)+Math.abs(x.p-pick.p)-Math.abs(y.g-pick.g)-Math.abs(y.p-pick.p))[Math.random()*3|0];misfire(me(),them(),pick,wr);return}}
  resolve(me(),them(),pick,null)}
 
-/* online play */
-const NET={peer:null,conn:null};const CH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+/* online play: relay over secure websockets (MQTT), tried on several public relays */
+const RELAYS=window.MQTT_BROKERS||[
+ {url:'wss://public.cloud.shiftr.io',o:{username:'public',password:'public'}},
+ {url:'wss://broker.emqx.io:8084/mqtt',o:{}},
+ {url:'wss://broker.hivemq.com:8884/mqtt',o:{}}];
+const NET={clients:[],c:null,partner:null,role:-1,topic:'',id:Math.random().toString(36).slice(2,10),seq:0,seen:-1,heard:0,lost:false};
+const CH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const cleanName=n=>String(n||'').replace(/[<>&"']/g,'').slice(0,16).trim();
 const myName=()=>cleanName($('n1').value)||'Player';
-function send(m){try{NET.conn&&NET.conn.open&&NET.conn.send(m)}catch(e){}}
+function pub(c,m){try{c.publish(NET.topic,JSON.stringify({...m,from:NET.id,q:NET.seq++}),{qos:1})}catch(e){}}
+function send(m){if(NET.c)pub(NET.c,m)}
 function netMsg(h){const m=$('netMsg');if(m)m.innerHTML=h}
-function netFail(){netMsg('Couldn\'t connect. Online play needs the website copy of the game and an internet connection. Some school networks block it.')}
+function netFail(){netMsg('Couldn\'t reach any of the game relays. Online play needs the website copy of the game and an internet connection. If it still fails, use Another player to share one screen.')}
 function lobby(){showOver(`<h2>Play online</h2><p>One player hosts and shares the code. The other player types it in. The host's level is used.</p>
  <button class="btn" id="hostB" style="width:100%">Host a game</button><p id="orJoin" style="margin:10px 0 0">or join with a code</p>
  <form id="joinF" class="row"><input id="code" maxlength="4" autocomplete="off" aria-label="Game code" placeholder="CODE"><button class="btn">Join</button></form>
  <p class="fb" id="netMsg"></p><button class="ghost" data-a="reset">Back</button>`);
  $('hostB').onclick=()=>{$('hostB').disabled=true;$('joinF').classList.add('hidden');$('orJoin').classList.add('hidden');host()};
  $('joinF').onsubmit=ev=>{ev.preventDefault();join($('code').value)}}
-function loadPeer(){return new Promise((ok,no)=>{if(window.Peer)return ok();if(typeof RTCPeerConnection=='undefined')return no();
- const sc=document.createElement('script');sc.src='https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js';sc.onload=()=>window.Peer?ok():no();sc.onerror=no;document.head.appendChild(sc)})}
-async function host(){netMsg('Connecting…');try{await loadPeer()}catch(e){return netFail()}
+function loadMqtt(){return new Promise((ok,no)=>{if(window.mqtt)return ok();
+ const sc=document.createElement('script');sc.src='https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js';sc.onload=()=>window.mqtt?ok():no();sc.onerror=no;document.head.appendChild(sc)})}
+function connectOne(r){return new Promise(ok=>{let done=false,c;
+ try{c=mqtt.connect(r.url,{...r.o,clientId:'elbs_'+NET.id+'_'+Math.random().toString(36).slice(2,6),connectTimeout:8000,reconnectPeriod:2000,keepalive:20,
+  will:{topic:NET.topic,payload:JSON.stringify({t:'bye',from:NET.id,q:1e9}),qos:1,retain:false}})}catch(e){return ok(null)}
+ const fin=v=>{if(done)return;done=true;clearTimeout(t);if(!v)try{c.end(true)}catch(e){}ok(v)};
+ const t=setTimeout(()=>fin(null),9000);
+ c.on('error',()=>{});
+ c.on('connect',()=>{if(done)return;c.subscribe(NET.topic,{qos:1},err=>fin(err?null:c))});
+ c.on('message',(tp,buf)=>{let m;try{m=JSON.parse(String(buf))}catch(e){return}onRelay(c,m)})})}
+async function openRelays(code){NET.topic='elbs/v1/'+code;NET.clients.forEach(c=>{try{c.end(true)}catch(e){}});NET.clients=[];NET.c=null;NET.partner=null;
+ try{await loadMqtt()}catch(e){return false}
+ NET.clients=(await Promise.all(RELAYS.map(connectOne))).filter(Boolean);return NET.clients.length>0}
+function onRelay(c,m){if(!m||typeof m!='object'||m.from===NET.id||typeof m.from!='string')return;
+ if(!NET.partner){if(!((NET.role==0&&m.t=='hi')||(NET.role==1&&m.t=='setup')))return;
+  NET.partner=m.from;NET.c=c;NET.clients.filter(x=>x!==c).forEach(x=>{try{x.end(true)}catch(e){}});NET.clients=[c];startPing()}
+ else if(m.from!==NET.partner||c!==NET.c)return;
+ if(typeof m.q=='number'){if(m.q<=NET.seen)return;NET.seen=m.q}
+ NET.heard=Date.now();
+ if(m.t=='bye')return lost();if(m.t=='ping')return;
+ onData(m)}
+function startPing(){NET.heard=Date.now();setInterval(()=>{if(NET.lost||(G&&G.over))return;send({t:'ping'});if(Date.now()-NET.heard>45000)lost()},8000)}
+function lost(){if(NET.lost||!G||G.over)return;NET.lost=true;showOver(`<h2>Connection lost</h2><p>The other player has left or lost their connection.</p><button class="btn" data-a="reset">New game</button>`)}
+addEventListener('pagehide',()=>{if(NET.partner)send({t:'bye'})});
+async function host(){netMsg('Connecting…');NET.role=0;
  const code=[...Array(4)].map(()=>CH[Math.random()*CH.length|0]).join('');
- const peer=new Peer('elbs-'+code,window.PEER_OPTS||{});NET.peer=peer;
- const t=setTimeout(netFail,15000);
- peer.on('open',()=>{clearTimeout(t);netMsg(`Your code is<span class="code">${code}</span>Waiting for the other player to join…`)});
- peer.on('error',err=>{clearTimeout(t);if(err.type=='unavailable-id'){peer.destroy();host()}else if(!NET.conn)netFail()});
- peer.on('connection',c=>{if(NET.conn){c.close();return}NET.conn=c;wire(c,0)})}
+ if(!await openRelays(code))return netFail();
+ netMsg(`Your code is<span class="code">${code}</span>Waiting for the other player to join…`)}
 async function join(raw){const code=String(raw).toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(code.length!=4)return netMsg('Codes have 4 letters and numbers.');
- netMsg('Connecting…');try{await loadPeer()}catch(e){return netFail()}
- if(NET.peer)NET.peer.destroy();NET.conn=null;
- const peer=new Peer(window.PEER_OPTS||{});NET.peer=peer;const t=setTimeout(netFail,15000);
- peer.on('open',()=>{const c=peer.connect('elbs-'+code,{reliable:true});NET.conn=c;wire(c,1);c.on('open',()=>clearTimeout(t))});
- peer.on('error',err=>{clearTimeout(t);if(err.type=='peer-unavailable')netMsg(`No game found with code ${code}. Check it and try again.`);else netFail()})}
-function wire(c,me){
- c.on('open',()=>{if(me==1)send({t:'hi',name:myName()})});
- c.on('data',onData);
- c.on('close',()=>{if(G&&!G.over)showOver(`<h2>Connection lost</h2><p>The other player has left or lost their connection.</p><button class="btn" data-a="reset">New game</button>`)})}
+ netMsg('Connecting…');NET.role=1;
+ if(!await openRelays(code))return netFail();
+ netMsg('Looking for the game…');let tries=0;
+ const knock=()=>{if(NET.partner||G)return;if(++tries>6)return netMsg(`No game found with code ${code}. Check it and try again.`);
+  NET.clients.forEach(c=>pub(c,{t:'hi',name:myName()}));setTimeout(knock,2500)};knock()}
 function netGame(me,hostName,guestName,level){
  G={mode:'net',level,me,P:[newPlayer(hostName,false),newPlayer(guestName,false)],turn:0,ai:{tried:new Set()}};
  hideOver();$('setup').classList.add('hidden');$('restart').classList.remove('hidden');startPlacing(me)}
 function netBattle(){hideOver();G.turn=0;beginTurn()}
-function onData(m){if(!m||typeof m!='object')return;
+function onData(m){
  if(m.t=='hi'&&!G){const level=opts.level;send({t:'setup',level,name:myName()});netGame(0,myName(),cleanName(m.name)||'Player 2',level)}
  else if(m.t=='setup'&&!G){netGame(1,cleanName(m.name)||'Host',myName(),['easy','medium','hard'].includes(m.level)?m.level:'easy')}
- else if(m.t=='fleet'&&G&&Array.isArray(m.ships)){
+ else if(m.t=='fleet'&&G&&Array.isArray(m.ships)&&!G.theirReady){
   G.P[1-G.me].ships=FLEET.map(([n,len],j)=>({n,len,cells:(Array.isArray(m.ships[j])?m.ships[j]:[]).filter(k=>EL[k]).slice(0,len),hit:new Set()}));
   G.theirReady=true;if(G.myReady)netBattle()}
  else if(m.t=='shot'&&G&&EL[m.k]&&(m.by===0||m.by===1)&&m.by!==G.me){const apply=()=>{if(G.over)return;if(G.turn!==m.by||$('battle').classList.contains('hidden'))return setTimeout(apply,250);
