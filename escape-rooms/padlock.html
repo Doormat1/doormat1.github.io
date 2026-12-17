@@ -147,11 +147,16 @@ description: Enter the code from your paper escape room to open the padlock.
       say('Not ready yet', lock.mode === 'which' ? 'Enter at least one digit first.' : 'Fill in all ' + lock.length + ' digits first.');
       return;
     }
+    var typing = dials.some(function (d) { return d.input === document.activeElement; });
     busy = true; freeze(true);
+    // Unless students are shown which digits are right, the code vanishes as soon as it is tried.
+    var hide = lock.mode !== 'which';
+    function putBack() { if (hide) dials.forEach(function (d, i) { d.set(entries[i]); }); }
+    if (hide) dials.forEach(function (d) { d.set(''); });
     $('go').disabled = true; $('go').textContent = 'Checking…';
     try {
       var result = await checkCode(entries);
-      if (result.error) { freeze(false); tick(); return trouble(result.error); }
+      if (result.error) { putBack(); freeze(false); tick(); return trouble(result.error); }
       tries++;
       if (result.open) { await opened(result.message); return; }
       freeze(false);
@@ -167,8 +172,10 @@ description: Enter the code from your paper escape room to open the padlock.
       } else {
         say('Still locked', 'At least one digit is wrong. Check your working.');
       }
+      if (hide && typing) dials[0].input.focus();
       if (anyWrong) startWait(); else tick();
     } catch (err) {
+      if (!isOpen) putBack();
       freeze(false); tick();
       say('The code could not be checked', 'Reload the page and try again.');
     } finally { busy = false; active(); }
