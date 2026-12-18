@@ -120,6 +120,16 @@ layout: default
             background: linear-gradient(135deg, #e87dd9 0%, #e44959 100%);
         }
 
+        .course-card.sciences {
+            background: linear-gradient(135deg, #11998e 0%, #2bb673 100%);
+            color: white;
+            border-color: #11998e;
+        }
+
+        .course-card.sciences:hover {
+            background: linear-gradient(135deg, #0e8a80 0%, #24a466 100%);
+        }
+
         .course-icon {
             font-size: 48px;
             margin-bottom: 15px;
@@ -182,22 +192,34 @@ layout: default
             </div>
 
             <div class="course-selection">
+                <a href="quiz_builder/quiz_builder_sciences_year10.html" class="course-card sciences">
+                    <div class="course-icon">🧪</div>
+                    <div class="course-title">Year 10 Double Award</div>
+                    <div class="course-description">The Sciences</div>
+                </a>
+
+                <a href="quiz_builder/quiz_builder_sciences_year11.html" class="course-card sciences">
+                    <div class="course-icon">🧬</div>
+                    <div class="course-title">Year 11 Double Award</div>
+                    <div class="course-description">The Sciences</div>
+                </a>
+
                 <a href="quiz_builder/quiz_builder_year10.html" class="course-card year10">
                     <div class="course-icon">📖</div>
-                    <div class="course-title">Year 10</div>
-                    <div class="course-description">Double Award and Triple</div>
+                    <div class="course-title">Year 10 Physics</div>
+                    <div class="course-description">Separate Science</div>
                 </a>
 
                 <a href="quiz_builder/quiz_builder_year11_double.html" class="course-card double">
                     <div class="course-icon">🔬</div>
-                    <div class="course-title">Year 11 Double Award</div>
-                    <div class="course-description">Double Award only</div>
+                    <div class="course-title">Year 11 Physics</div>
+                    <div class="course-description">Double Award</div>
                 </a>
 
                 <a href="quiz_builder/quiz_builder_year11_triple.html" class="course-card triple">
                     <div class="course-icon">⚗️</div>
-                    <div class="course-title">Year 11 Triple Award</div>
-                    <div class="course-description">Separate sciences (Triple)</div>
+                    <div class="course-title">Year 11 Physics</div>
+                    <div class="course-description">Separate Science</div>
                 </a>
             </div>
         </div>
