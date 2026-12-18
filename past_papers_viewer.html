@@ -31,147 +31,246 @@ layout: default
             overflow: hidden;
         }
 
-        header {
+        /* Slim header */
+        header.ppv-header {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
-            padding: 30px;
-            text-align: center;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
-        header h1 {
-            font-size: 2.5em;
-            margin-bottom: 10px;
+        header.ppv-header h1 {
+            font-size: 1.5em;
+            margin: 0;
+            border: none;
+            color: white;
         }
 
-        header p {
-            font-size: 1.1em;
+        header.ppv-header p {
+            font-size: 0.95em;
             opacity: 0.9;
+            margin: 0;
         }
 
         .content {
             display: flex;
-            min-height: 600px;
+            align-items: flex-start;
+            min-height: 560px;
         }
 
+        /* Browse panel (left) */
         .sidebar {
-            width: 35%;
+            width: 360px;
+            flex-shrink: 0;
             background: #f8f9fa;
-            padding: 30px;
+            padding: 20px;
             border-right: 2px solid #e9ecef;
+            position: sticky;
+            top: 0;
+            max-height: 100vh;
             overflow-y: auto;
+            align-self: stretch;
         }
 
         .main {
-            width: 65%;
-            padding: 30px;
-            overflow-y: auto;
+            flex: 1;
+            min-width: 0;
+            padding: 24px 30px;
         }
 
-        .filter-section {
-            margin-bottom: 25px;
+        .nav-row {
+            margin-bottom: 16px;
         }
 
-        .filter-section label {
+        .nav-row-label {
             display: block;
-            font-weight: 600;
+            font-weight: 700;
+            color: #555;
+            font-size: 0.78em;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 6px;
+        }
+
+        .nav-row.next .nav-row-label {
+            color: #667eea;
+        }
+
+        .pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .pill {
+            border: 2px solid #dfe3ea;
+            background: white;
             color: #333;
-            margin-bottom: 8px;
-            font-size: 1.05em;
-        }
-
-        .filter-section select {
-            width: 100%;
-            padding: 12px;
-            border: 2px solid #e9ecef;
-            border-radius: 6px;
-            font-size: 1em;
-            background-color: white;
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 0.9em;
+            font-family: inherit;
             cursor: pointer;
-            transition: border-color 0.3s ease;
+            text-align: left;
+            transition: border-color 0.15s ease, background 0.15s ease;
         }
 
-        .filter-section select:hover,
-        .filter-section select:focus {
+        .pill:hover,
+        .pill:focus-visible {
             border-color: #667eea;
             outline: none;
         }
 
-        .filter-section select:disabled {
-            background-color: #e9ecef;
-            cursor: not-allowed;
-            opacity: 0.6;
+        .pill.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: transparent;
+            color: white;
+            font-weight: 600;
         }
 
-        .reset-btn {
-            width: 100%;
-            padding: 12px;
-            background: #dc3545;
-            color: white;
-            border: none;
+        .pill.minor {
+            color: #777;
+            border-style: dashed;
+        }
+
+        .nav-row.next .pill {
+            border-color: #c9d0f5;
+        }
+
+        .sidebar-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 22px;
+            padding-top: 16px;
+            border-top: 1px solid #e3e6ea;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 9px 10px;
             border-radius: 6px;
             font-weight: 600;
+            font-size: 0.9em;
+            font-family: inherit;
             cursor: pointer;
-            transition: background 0.3s ease;
-            font-size: 1em;
+            border: 2px solid #dfe3ea;
+            background: white;
+            color: #444;
         }
 
-        .reset-btn:hover {
-            background: #c82333;
+        .action-btn:hover {
+            border-color: #667eea;
+        }
+
+        .action-btn.danger:hover {
+            border-color: #dc3545;
+            color: #dc3545;
+        }
+
+        .swap-note {
+            background: #eef1ff;
+            border-left: 4px solid #667eea;
+            color: #444;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.88em;
+            margin-bottom: 14px;
+        }
+
+        /* Breadcrumb */
+        .breadcrumb {
+            font-size: 0.95em;
+            margin-bottom: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .breadcrumb button {
+            background: none;
+            border: none;
+            color: #667eea;
+            font: inherit;
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        .breadcrumb button:hover {
+            background: #eef1ff;
+            text-decoration: underline;
+        }
+
+        .breadcrumb .current {
+            color: #333;
+            font-weight: 600;
+            padding: 2px 4px;
+        }
+
+        .breadcrumb .sep {
+            color: #aaa;
         }
 
         .main h2 {
             color: #333;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
+            font-size: 1.6em;
+            border: none;
+        }
+
+        /* Folder tiles */
+        .tile-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 14px;
+        }
+
+        .tile {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            text-align: left;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 16px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 1em;
+            transition: all 0.2s ease;
+        }
+
+        .tile:hover,
+        .tile:focus-visible {
+            border-color: #667eea;
+            background: #f8f9ff;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.18);
+            outline: none;
+        }
+
+        .tile-icon {
             font-size: 1.8em;
         }
 
-        .pdf-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-            gap: 20px;
-        }
-
-        .pdf-item {
-            background: #f8f9fa;
-            border: 2px solid #e9ecef;
-            border-radius: 8px;
-            padding: 20px;
-            text-align: center;
-            transition: all 0.3s ease;
-            cursor: pointer;
-        }
-
-        .pdf-item:hover {
-            border-color: #667eea;
-            transform: translateY(-5px);
-            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.2);
-        }
-
-        .pdf-item-icon {
-            font-size: 3em;
-            margin-bottom: 10px;
-        }
-
-        .pdf-item-name {
-            color: #333;
+        .tile-name {
             font-weight: 600;
+            color: #333;
             word-break: break-word;
-            margin-bottom: 10px;
         }
 
-        .pdf-item-link {
-            display: inline-block;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 8px 16px;
-            border-radius: 4px;
-            text-decoration: none;
-            font-size: 0.9em;
-            transition: opacity 0.3s ease;
+        .tile-count {
+            font-size: 0.85em;
+            color: #777;
         }
 
-        .pdf-item-link:hover {
-            opacity: 0.9;
+        .tile.minor {
+            opacity: 0.75;
         }
 
         .empty-state {
@@ -191,186 +290,117 @@ layout: default
             color: #666;
         }
 
-        @media (max-width: 1024px) {
+        @media (max-width: 900px) {
+            body {
+                padding: 8px;
+            }
+
             .content {
                 flex-direction: column;
             }
 
             .sidebar {
                 width: 100%;
+                position: static;
+                max-height: none;
                 border-right: none;
                 border-bottom: 2px solid #e9ecef;
             }
 
             .main {
                 width: 100%;
+                padding: 18px;
             }
-        }
 
-        .breadcrumb {
-            color: #667eea;
-            font-size: 0.95em;
-            margin-bottom: 15px;
-        }
-
-        .breadcrumb span {
-            margin: 0 5px;
-            color: #999;
+            .tile-grid {
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            }
         }
 
         /* Split view styles */
         .split-view {
-            display: flex;
-            flex-direction: column;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
             gap: 20px;
-            height: 100%;
         }
 
         .folder-panel {
-            flex: 1;
-            min-height: 300px;
             border: 3px solid #667eea;
             border-radius: 12px;
             overflow: hidden;
             background: white;
             box-shadow: 0 8px 20px rgba(102, 126, 234, 0.15);
-            transition: all 0.3s ease;
-        }
-
-        .folder-panel:hover {
-            box-shadow: 0 12px 30px rgba(102, 126, 234, 0.25);
-            transform: translateY(-2px);
         }
 
         .folder-header {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 20px;
+            padding: 16px 20px;
             color: white;
         }
 
         .folder-header h3 {
-            font-size: 1.4em;
-            margin-bottom: 8px;
+            font-size: 1.25em;
+            margin: 0;
             display: flex;
             align-items: center;
             gap: 10px;
-        }
-
-        .folder-header-icon {
-            font-size: 1.3em;
+            color: white;
+            border: none;
         }
 
         .folder-path {
             font-family: 'Courier New', monospace;
-            font-size: 0.85em;
+            font-size: 0.78em;
             background: rgba(0,0,0,0.15);
-            padding: 10px;
+            padding: 6px 10px;
             border-radius: 6px;
             word-break: break-all;
             margin-top: 10px;
         }
 
         .folder-body {
-            padding: 25px;
-        }
-
-        .folder-action-btn {
-            display: inline-block;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 14px 28px;
-            border-radius: 8px;
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 1.05em;
-            transition: all 0.3s ease;
-            border: 2px solid transparent;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-        }
-
-        .folder-action-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
-        }
-
-        .folder-instructions {
-            margin-top: 20px;
             padding: 18px;
-            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-            border-radius: 8px;
-            border-left: 4px solid #667eea;
-        }
-
-        .folder-instructions h4 {
-            color: #333;
-            margin-bottom: 12px;
-            font-size: 1.1em;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .folder-instructions ol {
-            color: #555;
-            line-height: 1.8;
-            margin-left: 20px;
-        }
-
-        .folder-instructions li {
-            margin-bottom: 6px;
-        }
-
-        .section-badge {
-            display: inline-block;
-            background: rgba(255,255,255,0.2);
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 0.75em;
-            font-weight: 500;
-            margin-left: 10px;
         }
 
         /* File list styles */
-        .file-list {
-            margin-top: 15px;
-        }
-
         .file-item {
             display: flex;
             align-items: center;
-            padding: 14px 18px;
+            padding: 12px 16px;
             background: white;
             border: 2px solid #e9ecef;
             border-radius: 8px;
             margin-bottom: 10px;
-            transition: all 0.3s ease;
-            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            color: inherit;
         }
 
-        .file-item:hover {
+        .file-item:hover,
+        .file-item:focus-visible {
             border-color: #667eea;
             background: #f8f9ff;
             transform: translateX(5px);
             box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+            outline: none;
         }
 
         .file-icon {
-            font-size: 2em;
-            margin-right: 15px;
-            min-width: 40px;
+            font-size: 1.8em;
+            margin-right: 14px;
+            min-width: 36px;
             text-align: center;
         }
 
         .file-info {
             flex: 1;
+            min-width: 0;
         }
 
         .file-name {
             font-weight: 600;
             color: #333;
-            margin-bottom: 4px;
+            margin-bottom: 3px;
             word-break: break-word;
         }
 
@@ -379,112 +409,49 @@ layout: default
             color: #666;
         }
 
-        .file-actions {
-            display: flex;
-            gap: 8px;
-        }
-
         .file-action-icon {
-            padding: 8px;
+            padding: 6px 8px;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border-radius: 6px;
-            font-size: 1.2em;
-            transition: all 0.3s ease;
-            cursor: pointer;
-        }
-
-        .file-action-icon:hover {
-            transform: scale(1.1);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+            font-size: 1.1em;
         }
 
         .empty-folder {
             text-align: center;
-            padding: 40px 20px;
+            padding: 30px 20px;
             color: #999;
             font-style: italic;
         }
 
         .file-count {
             display: inline-block;
-            background: #667eea;
+            background: rgba(255,255,255,0.25);
             color: white;
-            padding: 4px 12px;
+            padding: 3px 10px;
             border-radius: 20px;
-            font-size: 0.85em;
-            margin-left: 10px;
+            font-size: 0.7em;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <header>
+        <header class="ppv-header">
             <h1>📚 Past Papers Viewer</h1>
-            <p>Browse and access exam papers by qualification, subject, and year</p>
+            <p>Pick a subject, then click through — or swap tier/year and keep your place</p>
         </header>
 
         <div class="content">
-            <div class="sidebar">
-                <div class="filter-section">
-                    <label for="subject">Subject:</label>
-                    <select id="subject" onchange="updateNextLevel()">
-                        <option value="">Select a subject...</option>
-                    </select>
-                </div>
-
-                <div class="filter-section" id="level1Section" style="display: none;">
-                    <label for="level1" id="level1Label">Category:</label>
-                    <select id="level1" onchange="updateLevel2()" disabled>
-                        <option value="">Select...</option>
-                    </select>
-                </div>
-
-                <div class="filter-section" id="level2Section" style="display: none;">
-                    <label for="level2" id="level2Label">Category:</label>
-                    <select id="level2" onchange="updateLevel3()" disabled>
-                        <option value="">Select...</option>
-                    </select>
-                </div>
-
-                <div class="filter-section" id="level3Section" style="display: none;">
-                    <label for="level3" id="level3Label">Category:</label>
-                    <select id="level3" onchange="updateLevel4()" disabled>
-                        <option value="">Select...</option>
-                    </select>
-                </div>
-
-                <div class="filter-section" id="level4Section" style="display: none;">
-                    <label for="level4" id="level4Label">Category:</label>
-                    <select id="level4" onchange="updateLevel5()" disabled>
-                        <option value="">Select...</option>
-                    </select>
-                </div>
-
-                <div class="filter-section" id="level5Section" style="display: none;">
-                    <label for="level5" id="level5Label">Category:</label>
-                    <select id="level5" onchange="updateLevel6()" disabled>
-                        <option value="">Select...</option>
-                    </select>
-                </div>
-
-                <div class="filter-section" id="level6Section" style="display: none;">
-                    <label for="level6" id="level6Label">Category:</label>
-                    <select id="level6" onchange="updateContent()" disabled>
-                        <option value="">Select...</option>
-                    </select>
-                </div>
-
-                <button class="reset-btn" onclick="resetFilters()">Reset All Filters</button>
-            </div>
+            <nav class="sidebar" id="browsePanel" aria-label="Browse past papers"></nav>
 
             <div class="main">
                 <div id="breadcrumb" class="breadcrumb"></div>
                 <h2 id="mainTitle">Welcome</h2>
+                <div id="swapNote"></div>
                 <div id="content">
                     <div class="empty-state">
                         <div class="empty-state-icon">📖</div>
-                        <div class="empty-state-text">Select filters to view past papers</div>
+                        <div class="empty-state-text">Choose a subject to browse past papers</div>
                     </div>
                 </div>
             </div>
@@ -493,301 +460,350 @@ layout: default
 
     <script src="folder_config.js?v=20261119-drive"></script>
     <script>
+        const META_KEYS = ['path', 'files', 'markSchemeFolder'];
+        const OTHER_FILES_KEY = 'Files in this folder';
+        const STORAGE_KEY = 'ppv:lastPath';
+
         let config = null;
-        let currentPath = []; // Track the navigation path
+        let currentPath = [];   // e.g. ['Physics', 'Separates', 'Year 11', 'Higher', 'Whole Papers']
+        let swapMessage = '';   // explains what happened after a swap that couldn't keep everything
 
-        // Load configuration on page load
-        async function loadConfig() {
-            try {
-                config = { folderStructure: configData.folderStructure };
-                initializeFilters();
-            } catch (error) {
-                console.error('Error loading config:', error);
-                showError('Could not load configuration. Please ensure folder_config.js is in the same directory.');
-            }
-        }
-
-        function initializeFilters() {
-            const subjectSelect = document.getElementById('subject');
-            subjectSelect.innerHTML = '<option value="">Select a subject...</option>';
-            
-            if (config && config.folderStructure) {
-                const isExcludedSubject = (subject) => subject.toLowerCase().includes('front covers');
-                Object.keys(config.folderStructure)
-                    .filter(subject => !isExcludedSubject(subject))
-                    .sort()
-                    .forEach(subject => {
-                        const option = document.createElement('option');
-                        option.value = subject;
-                        option.textContent = subject;
-                        subjectSelect.appendChild(option);
-                    });
-            }
-        }
-
-        function showError(message) {
-            const contentDiv = document.getElementById('content');
-            contentDiv.innerHTML = `
-                <div class="empty-state">
-                    <div class="empty-state-icon">⚠️</div>
-                    <div class="empty-state-text">${message}</div>
-                </div>
-            `;
-        }
-
-        function updateNextLevel() {
-            const subject = document.getElementById('subject').value;
-            clearAllLevels();
-            currentPath = [subject];
-            
-            if (!subject) {
-                updateBreadcrumb();
-                return;
-            }
-
-            const subjectData = config.folderStructure[subject];
-            if (isTerminalNode(subjectData)) {
-                displayFolder(subjectData, subject);
-                updateBreadcrumb();
-                return;
-            }
-            if (typeof subjectData === 'object' && subjectData !== null) {
-                const keys = Object.keys(subjectData).filter(k => k !== 'path');
-                if (keys.length > 0) {
-                    populateLevel(1, keys, 'Category');
-                }
-            }
-            updateBreadcrumb();
-        }
-
-        function updateLevel2() {
-            const level1 = document.getElementById('level1').value;
-            clearLevels([2, 3, 4, 5]);
-            currentPath = [currentPath[0], level1];
-            
-            if (!level1) {
-                updateBreadcrumb();
-                return;
-            }
-
-            const data = getDataAtPath(currentPath);
-            if (isTerminalNode(data)) {
-                // This is a terminal node - display it
-                displayFolder(data, currentPath.join(' > '));
-                updateBreadcrumb();
-                return;
-            }
-            if (typeof data === 'object' && data !== null) {
-                const keys = Object.keys(data).filter(k => !['path', 'files', 'markSchemeFolder'].includes(k));
-                if (keys.length > 0) {
-                    populateLevel(2, keys, 'Category');
-                } else if (data.path && data.files) {
-                    // Terminal node with files
-                    displayFolder(data, currentPath.join(' > '));
-                }
-            }
-            updateBreadcrumb();
-        }
-
-        function isTerminalNode(data) {
-            if (typeof data === 'string') {
-                return true;
-            }
-            if (typeof data !== 'object' || data === null) {
-                return false;
-            }
-
-            const hasPathAndFiles = 'path' in data && 'files' in data;
-            const childKeys = Object.keys(data).filter(key => !['path', 'files', 'markSchemeFolder'].includes(key));
-
-            return hasPathAndFiles && childKeys.length === 0;
-        }
-
-        function updateLevel3() {
-            const level2 = document.getElementById('level2').value;
-            clearLevels([3, 4, 5]);
-            currentPath = [currentPath[0], currentPath[1], level2];
-            
-            if (!level2) {
-                updateBreadcrumb();
-                return;
-            }
-
-            const data = getDataAtPath(currentPath);
-            if (isTerminalNode(data)) {
-                displayFolder(data, currentPath.join(' > '));
-                updateBreadcrumb();
-                return;
-            }
-            if (typeof data === 'object' && data !== null) {
-                const keys = Object.keys(data).filter(k => !['path', 'files', 'markSchemeFolder'].includes(k));
-                if (keys.length > 0) {
-                    populateLevel(3, keys, 'Category');
-                }
-            }
-            updateBreadcrumb();
-        }
-
-        function updateLevel4() {
-            const level3 = document.getElementById('level3').value;
-            clearLevels([4, 5]);
-            currentPath = [currentPath[0], currentPath[1], currentPath[2], level3];
-            
-            if (!level3) {
-                updateBreadcrumb();
-                return;
-            }
-
-            const data = getDataAtPath(currentPath);
-            if (isTerminalNode(data)) {
-                displayFolder(data, currentPath.join(' > '));
-                updateBreadcrumb();
-                return;
-            }
-            if (typeof data === 'object' && data !== null) {
-                const keys = Object.keys(data).filter(k => !['path', 'files', 'markSchemeFolder'].includes(k));
-                if (keys.length > 0) {
-                    populateLevel(4, keys, 'Category');
-                }
-            }
-            updateBreadcrumb();
-        }
-
-        function updateLevel5() {
-            const level4 = document.getElementById('level4').value;
-            clearLevels([5, 6]);
-            currentPath = [currentPath[0], currentPath[1], currentPath[2], currentPath[3], level4];
-            
-            if (!level4) {
-                updateBreadcrumb();
-                return;
-            }
-
-            const data = getDataAtPath(currentPath);
-            if (isTerminalNode(data)) {
-                displayFolder(data, currentPath.join(' > '));
-                updateBreadcrumb();
-                return;
-            }
-            if (typeof data === 'object' && data !== null) {
-                const keys = Object.keys(data).filter(k => !['path', 'files', 'markSchemeFolder'].includes(k));
-                if (keys.length > 0) {
-                    populateLevel(5, keys, 'Category');
-                }
-            }
-            updateBreadcrumb();
-        }
-
-        function updateLevel6() {
-            const level5 = document.getElementById('level5').value;
-            clearLevels([6]);
-            currentPath = [currentPath[0], currentPath[1], currentPath[2], currentPath[3], currentPath[4], level5];
-            
-            if (!level5) {
-                updateBreadcrumb();
-                return;
-            }
-
-            const data = getDataAtPath(currentPath);
-            if (isTerminalNode(data)) {
-                displayFolder(data, currentPath.join(' > '));
-                updateBreadcrumb();
-                return;
-            }
-            if (typeof data === 'object' && data !== null) {
-                const keys = Object.keys(data).filter(k => !['path', 'files', 'markSchemeFolder'].includes(k));
-                if (keys.length > 0) {
-                    populateLevel(6, keys, 'Category');
-                }
-            }
-            updateBreadcrumb();
-        }
+        // ---------- Data helpers ----------
 
         function getDataAtPath(path) {
             let data = config.folderStructure;
-            for (let key of path) {
+            for (const key of path) {
                 if (data && typeof data === 'object' && key in data) {
                     data = data[key];
                 } else {
-                    // Debug: show what keys are available
-                    if (data && typeof data === 'object') {
-                        console.warn(`Key '${key}' not found. Available keys: ${Object.keys(data).join(', ')}`);
-                    }
                     return null;
                 }
             }
             return data;
         }
 
-        function populateLevel(levelNum, options, defaultLabel) {
-            const section = document.getElementById(`level${levelNum}Section`);
-            const select = document.getElementById(`level${levelNum}`);
-            const label = document.getElementById(`level${levelNum}Label`);
-            
-            label.textContent = defaultLabel;
-            select.innerHTML = '<option value="">Select...</option>';
-            
-            options.forEach(option => {
-                const opt = document.createElement('option');
-                opt.value = option;
-                opt.textContent = option;
-                select.appendChild(opt);
+        function childKeys(data, isRoot) {
+            if (!data || typeof data !== 'object') return [];
+            let keys = Object.keys(data).filter(k => !META_KEYS.includes(k));
+            if (isRoot) {
+                keys = keys.filter(k => !k.toLowerCase().includes('front covers'));
+            }
+            return keys.sort(compareKeys);
+        }
+
+        // Natural sort, with "Files in this folder" and "Mark Schemes" pushed to the end
+        function compareKeys(a, b) {
+            const rank = k => (k === OTHER_FILES_KEY ? 2 : k === 'Mark Schemes' ? 1 : 0);
+            const r = rank(a) - rank(b);
+            if (r !== 0) return r;
+            return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+        }
+
+        function isTerminalNode(data) {
+            if (typeof data === 'string') return true;
+            if (typeof data !== 'object' || data === null) return false;
+            return 'path' in data && 'files' in data && childKeys(data).length === 0;
+        }
+
+        function countPdfs(data) {
+            if (!data || typeof data !== 'object') return 0;
+            let n = Array.isArray(data.files)
+                ? data.files.filter(f => typeof f.name === 'string' && f.name.toLowerCase().endsWith('.pdf')).length
+                : 0;
+            for (const k of childKeys(data)) n += countPdfs(data[k]);
+            return n;
+        }
+
+        function displayName(key) {
+            if (key === OTHER_FILES_KEY) return 'Other files';
+            if (key === 'HT') return 'Higher (HT)';
+            if (key === 'FT') return 'Foundation (FT)';
+            return key;
+        }
+
+        // Works out a sensible heading for a row of options from what's in it
+        function guessLevelLabel(keys, depth) {
+            if (depth === 0) return 'Subject';
+            const real = keys.filter(k => k !== OTHER_FILES_KEY && k !== 'Mark Schemes');
+            const all = (re) => real.length > 0 && real.every(k => re.test(k));
+            if (all(/^(HT|FT|Higher|Foundation)$/i)) return 'Tier';
+            if (all(/^Year \d+$/i)) return 'Year';
+            if (all(/^Unit \d+/i)) return 'Unit';
+            if (all(/^(By Topic|Separated Papers|Whole Papers)$/i)) return 'Format';
+            if (real.some(k => /^(Separates|Doubles|A Level|Double Award|Single Award)$/i.test(k))) return 'Course';
+            if (real.some(k => /\b(19|20)\d{2}\b/.test(k))) return 'Paper';
+            if (real.some(k => /topic/i.test(k))) return 'Topic';
+            if (depth >= 4) return 'Topic';
+            return 'Folder';
+        }
+
+        // ---------- Keeping your place when swapping ----------
+
+        const TIER_ALIASES = [
+            ['HT', 'Higher'],
+            ['FT', 'Foundation']
+        ];
+
+        function tierForms(word) {
+            for (const pair of TIER_ALIASES) {
+                if (pair.some(p => p.toLowerCase() === word.toLowerCase())) return pair;
+            }
+            return [word];
+        }
+
+        function escapeRegex(s) {
+            return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        // Replace e.g. "HT" with "FT" (and "Higher" with "Foundation") in a folder name
+        function translateName(name, from, to) {
+            const fromForms = tierForms(from);
+            const toForms = tierForms(to);
+            let out = name;
+            fromForms.forEach((f, i) => {
+                const replacement = toForms[Math.min(i, toForms.length - 1)];
+                out = out.replace(new RegExp(`\\b${escapeRegex(f)}\\b`, 'g'), replacement);
             });
-            
-            select.disabled = false;
-            section.style.display = 'block';
+            return out;
         }
 
-        function clearAllLevels() {
-            clearLevels([1, 2, 3, 4, 5, 6]);
+        function tokens(name) {
+            return name.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
         }
 
-        function clearLevels(levels) {
-            levels.forEach(level => {
-                const section = document.getElementById(`level${level}Section`);
-                const select = document.getElementById(`level${level}`);
-                select.value = '';
-                select.disabled = true;
-                section.style.display = 'none';
-            });
-        }
+        // Finds the closest folder in `options` to `wanted` (a name from the other branch)
+        function findBestMatch(wanted, options, from, to) {
+            if (options.includes(wanted)) return wanted;
 
-        function updateContent() {
-            const level6 = document.getElementById('level6').value;
-            if (level6) {
-                currentPath.push(level6);
+            const translated = translateName(wanted, from, to);
+            if (options.includes(translated)) return translated;
+
+            const lower = translated.toLowerCase();
+            const ci = options.find(o => o.toLowerCase() === lower);
+            if (ci) return ci;
+
+            // Tier folders named differently between subjects ("Higher" vs "HT")
+            const forms = tierForms(translated);
+            if (forms.length > 1) {
+                const tierHit = options.find(o => forms.some(f => f.toLowerCase() === o.toLowerCase()));
+                if (tierHit) return tierHit;
             }
 
-            const finalData = getDataAtPath(currentPath);
-            if (isTerminalNode(finalData)) {
-                displayFolder(finalData, currentPath.join(' > '));
+            // Years must agree if the name has one (e.g. 2022 vs 2022 Contingency)
+            const year = (translated.match(/\b(19|20)\d{2}\b/) || [])[0];
+            const contingency = /contingency/i.test(translated);
+            let pool = options;
+            if (year) {
+                pool = options.filter(o => o.includes(year) && /contingency/i.test(o) === contingency);
+                if (pool.length === 1) return pool[0];
+            }
+
+            // Topic numbers: "Topic 5 - Stars and Planets" -> "Topic 5 and 6 - Space"
+            const topicNum = (translated.match(/^topics?\s+(\d+)/i) || [])[1];
+            if (topicNum) {
+                const hit = pool.find(o => {
+                    const m = o.match(/^topics?\s+([\d\s\-–and]+)/i);
+                    if (!m) return false;
+                    const nums = m[1].match(/\d+/g) || [];
+                    if (/[-–]/.test(m[1]) && nums.length === 2) {
+                        const n = Number(topicNum);
+                        return n >= Number(nums[0]) && n <= Number(nums[1]);
+                    }
+                    return nums.includes(topicNum);
+                });
+                if (hit) return hit;
+            }
+
+            // Fall back to word overlap
+            const want = new Set(tokens(translated));
+            let best = null, bestScore = 0;
+            for (const o of pool) {
+                const t = tokens(o);
+                const shared = t.filter(x => want.has(x)).length;
+                const score = shared / Math.max(want.size, t.length);
+                if (score > bestScore) { bestScore = score; best = o; }
+            }
+            return bestScore >= 0.5 ? best : null;
+        }
+
+        // Change one step of the path and try to keep everything after it
+        function switchAt(depth, newKey) {
+            const oldKey = currentPath[depth];
+            const rest = currentPath.slice(depth + 1);
+            const newPath = currentPath.slice(0, depth).concat(newKey);
+            swapMessage = '';
+
+            if (oldKey && oldKey !== newKey) {
+                const dropped = [];
+                for (let i = 0; i < rest.length; i++) {
+                    const node = getDataAtPath(newPath);
+                    const options = childKeys(node);
+                    // e.g. Foundation "Topic 5 and 6 - Space / Topic 6 - The Universe" -> Higher "Topic 6 - The Universe"
+                    const next = rest[i + 1];
+                    if (next !== undefined && !options.includes(rest[i])) {
+                        const skip = options.includes(next) ? next : options.find(o => o === translateName(next, oldKey, newKey));
+                        if (skip) {
+                            newPath.push(skip);
+                            i++;
+                            continue;
+                        }
+                    }
+                    const match = findBestMatch(rest[i], options, oldKey, newKey);
+                    if (!match) {
+                        dropped.push(rest[i]);
+                        break;
+                    }
+                    newPath.push(match);
+                }
+                // e.g. Higher "Topic 5" -> Foundation "Topic 5 and 6 - Space" -> its "Topic 5" subfolder
+                if (!dropped.length && rest.length) {
+                    const last = rest[rest.length - 1];
+                    const node = getDataAtPath(newPath);
+                    if (!isTerminalNode(node)) {
+                        const options = childKeys(node);
+                        const inner = options.includes(last) ? last : options.find(o => o === translateName(last, oldKey, newKey));
+                        if (inner) newPath.push(inner);
+                    }
+                }
+                if (dropped.length) {
+                    swapMessage = `There's no “${escapeHtml(translateName(dropped[0], oldKey, newKey))}” in ${escapeHtml(displayName(newKey))}, so pick from the options below.`;
+                }
+            }
+            navigate(newPath);
+        }
+
+        // ---------- Navigation & rendering ----------
+
+        function navigate(path, opts = {}) {
+            // Trim any part of the path that no longer exists
+            const valid = [];
+            for (const key of path) {
+                const node = getDataAtPath(valid);
+                if (node && typeof node === 'object' && key in node && !META_KEYS.includes(key)) {
+                    valid.push(key);
+                } else {
+                    break;
+                }
+            }
+            currentPath = valid;
+
+            const hash = valid.length ? '#/' + valid.map(encodeURIComponent).join('/') : '';
+            if (!opts.fromHash && location.hash !== hash) {
+                history.pushState(null, '', hash || location.pathname + location.search);
+            }
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(valid)); } catch (e) { /* storage unavailable */ }
+
+            render();
+        }
+
+        function render() {
+            renderBrowsePanel();
+            renderBreadcrumb();
+            renderMain();
+        }
+
+        function renderBrowsePanel() {
+            const panel = document.getElementById('browsePanel');
+            let html = '';
+
+            // One row per step already chosen, showing all alternatives for that step
+            for (let depth = 0; depth <= currentPath.length; depth++) {
+                const parent = getDataAtPath(currentPath.slice(0, depth));
+                if (depth > 0 && isTerminalNode(parent)) break;
+                const keys = childKeys(parent, depth === 0);
+                if (keys.length === 0) break;
+
+                const isNext = depth === currentPath.length;
+                const label = isNext && depth > 0
+                    ? `Choose ${guessLevelLabel(keys, depth).toLowerCase()}`
+                    : guessLevelLabel(keys, depth);
+
+                html += `<div class="nav-row${isNext ? ' next' : ''}">
+                    <span class="nav-row-label">${escapeHtml(label)}</span>
+                    <div class="pills" role="group" aria-label="${escapeHtml(label)}">
+                        ${keys.map(k => {
+                            const selected = currentPath[depth] === k;
+                            const minor = k === OTHER_FILES_KEY ? ' minor' : '';
+                            return `<button type="button" class="pill${selected ? ' selected' : ''}${minor}"
+                                aria-pressed="${selected}" data-depth="${depth}" data-key="${escapeHtml(k)}">${escapeHtml(displayName(k))}</button>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+            }
+
+            html += `<div class="sidebar-actions">
+                <button type="button" class="action-btn" id="copyLinkBtn" ${currentPath.length ? '' : 'disabled'}>🔗 Copy link</button>
+                <button type="button" class="action-btn danger" id="resetBtn">↺ Start again</button>
+            </div>`;
+
+            panel.innerHTML = html;
+        }
+
+        function renderBreadcrumb() {
+            const crumbs = [{ label: 'Past Papers', depth: 0 }]
+                .concat(currentPath.map((k, i) => ({ label: displayName(k), depth: i + 1 })));
+            document.getElementById('breadcrumb').innerHTML = crumbs.map((c, i) => {
+                const last = i === crumbs.length - 1;
+                const part = last
+                    ? `<span class="current">${escapeHtml(c.label)}</span>`
+                    : `<button type="button" data-crumb="${c.depth}">${escapeHtml(c.label)}</button>`;
+                return part + (last ? '' : '<span class="sep">›</span>');
+            }).join('');
+        }
+
+        function renderMain() {
+            const title = document.getElementById('mainTitle');
+            const content = document.getElementById('content');
+            document.getElementById('swapNote').innerHTML = swapMessage
+                ? `<div class="swap-note">${swapMessage}</div>` : '';
+
+            if (currentPath.length === 0) {
+                title.textContent = 'Choose a subject';
+                content.innerHTML = renderTiles(childKeys(config.folderStructure, true), []);
+                return;
+            }
+
+            const data = getDataAtPath(currentPath);
+            title.textContent = displayName(currentPath[currentPath.length - 1]);
+
+            if (isTerminalNode(data)) {
+                displayFolder(data);
             } else {
-                showError('Could not find folder path');
+                content.innerHTML = renderTiles(childKeys(data), currentPath);
             }
-            updateBreadcrumb();
         }
 
-        function displayFolder(folderData, label) {
-            const contentDiv = document.getElementById('content');
-            const mainTitle = document.getElementById('mainTitle');
-            
-            mainTitle.textContent = label;
-            
-            // Check if this folder has a linked mark scheme folder
+        function renderTiles(keys, basePath) {
+            if (keys.length === 0) {
+                return '<div class="empty-folder">📭 Nothing in this folder yet</div>';
+            }
+            return `<div class="tile-grid">${keys.map(k => {
+                const node = getDataAtPath(basePath.concat(k));
+                const n = countPdfs(node);
+                const icon = k === OTHER_FILES_KEY ? '🗂️' : k === 'Mark Schemes' ? '✅' : '📁';
+                return `<button type="button" class="tile${k === OTHER_FILES_KEY ? ' minor' : ''}" data-tile="${escapeHtml(k)}">
+                    <span class="tile-icon">${icon}</span>
+                    <span class="tile-name">${escapeHtml(displayName(k))}</span>
+                    <span class="tile-count">${n} PDF${n === 1 ? '' : 's'}</span>
+                </button>`;
+            }).join('')}</div>`;
+        }
+
+        function displayFolder(folderData) {
             let markSchemeFolder = folderData.markSchemeFolder;
             if (!hasPdfFiles(markSchemeFolder)) {
                 const resolved = resolveAppliedMarkSchemeFolder(currentPath);
-                if (resolved) {
-                    markSchemeFolder = resolved;
-                }
+                if (resolved) markSchemeFolder = resolved;
             }
 
+            const content = document.getElementById('content');
             if (markSchemeFolder) {
-                console.log('Mark scheme folder found in config!');
-                displaySplitView(folderData, markSchemeFolder, label);
+                content.innerHTML = `<div class="split-view">
+                    ${createFolderPanel(folderData, '📝 Question Papers')}
+                    ${createFolderPanel(markSchemeFolder, '✅ Mark Schemes')}
+                </div>`;
             } else {
-                console.log('No mark scheme folder linked');
-                displaySingleFolder(folderData, label);
+                content.innerHTML = createFolderPanel(folderData, '📂 ' + escapeHtml(displayName(currentPath[currentPath.length - 1])));
             }
         }
 
@@ -843,7 +859,7 @@ layout: default
                     return separatedRoot[expectedLabel];
                 }
 
-                const folderKeys = Object.keys(separatedRoot).filter(key => !['path', 'files', 'markSchemeFolder'].includes(key));
+                const folderKeys = Object.keys(separatedRoot).filter(key => !META_KEYS.includes(key));
                 for (const key of folderKeys) {
                     const candidate = separatedRoot[key];
                     if (!hasPdfFiles(candidate)) {
@@ -863,29 +879,7 @@ layout: default
             return null;
         }
 
-        function displaySplitView(papersFolder, markSchemesFolder, label) {
-            const contentDiv = document.getElementById('content');
-            
-            contentDiv.innerHTML = `
-                <div class="split-view">
-                    ${createFolderPanel(papersFolder, '📝 Question Papers', 'questions', true)}
-                    ${createFolderPanel(markSchemesFolder, '✅ Mark Schemes', 'mark-schemes', false)}
-                </div>
-            `;
-        }
-
-        function displaySingleFolder(folderData, label) {
-            const contentDiv = document.getElementById('content');
-            
-            contentDiv.innerHTML = `
-                <div style="max-width: 100%;">
-                    ${createFolderPanel(folderData, label, 'content', true)}
-                </div>
-            `;
-        }
-
-        function createFolderPanel(folderData, title, type, showInstructions) {
-            // Handle both old string format and new object format
+        function createFolderPanel(folderData, title) {
             let folderPath, files;
             if (typeof folderData === 'string') {
                 folderPath = folderData;
@@ -896,78 +890,48 @@ layout: default
             } else {
                 return '<div class="empty-state"><div class="empty-state-text">Invalid folder data</div></div>';
             }
-            
-            // Filter to only count PDF files
-            const pdfFiles = files.filter(f => f.name.toLowerCase().endsWith('.pdf'));
-            
-            let isWebAddress = folderPath.startsWith('http://') || folderPath.startsWith('https://');
-            let linkIcon = isWebAddress ? '🌐' : '📂';
-            
+
+            const pdfCount = files.filter(f => f.name.toLowerCase().endsWith('.pdf')).length;
+
             return `
                 <div class="folder-panel">
                     <div class="folder-header">
                         <h3>
-                            <span class="folder-header-icon">${linkIcon}</span>
                             ${title}
-                            ${pdfFiles.length > 0 ? `<span class="file-count">${pdfFiles.length} file${pdfFiles.length !== 1 ? 's' : ''}</span>` : ''}
+                            ${pdfCount > 0 ? `<span class="file-count">${pdfCount} file${pdfCount !== 1 ? 's' : ''}</span>` : ''}
                         </h3>
-                        <div class="folder-path">${folderPath}</div>
+                        <div class="folder-path">${escapeHtml(folderPath)}</div>
                     </div>
                     <div class="folder-body">
-                        ${renderFileList(files, folderPath)}
+                        ${renderFileList(files)}
                     </div>
                 </div>
             `;
         }
 
-        function renderFileList(files, basePath) {
+        function renderFileList(files) {
             if (!files || files.length === 0) {
                 return '<div class="empty-folder">📭 No files found in this folder</div>';
             }
-            
-            // Filter to only show PDF files
-            const pdfFiles = files.filter(file => file.name.toLowerCase().endsWith('.pdf'));
-            
+
+            const pdfFiles = files
+                .filter(file => file.name.toLowerCase().endsWith('.pdf'))
+                .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
             if (pdfFiles.length === 0) {
                 return '<div class="empty-folder">📭 No PDF files found in this folder</div>';
             }
-            
-            const fileItems = pdfFiles.map(file => {
-                const icon = getFileIcon(file.name);
-                const fileUrl = buildLinkUrl(file.url || file.path);
-                
-                return `
-                    <div class="file-item" onclick="window.open('${fileUrl}', '_blank')">
-                        <div class="file-icon">${icon}</div>
-                        <div class="file-info">
-                            <div class="file-name">${escapeHtml(file.name)}</div>
-                            <div class="file-size">${file.size}</div>
-                        </div>
-                        <div class="file-actions">
-                            <span class="file-action-icon" title="Open file">📄</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-            
-            return `<div class="file-list">${fileItems}</div>`;
-        }
 
-        function getFileIcon(filename) {
-            const ext = filename.split('.').pop().toLowerCase();
-            const icons = {
-                'pdf': '📕',
-                'doc': '📘',
-                'docx': '📘',
-                'txt': '📄',
-                'jpg': '🖼️',
-                'jpeg': '🖼️',
-                'png': '🖼️',
-                'gif': '🖼️',
-                'zip': '📦',
-                'rar': '📦'
-            };
-            return icons[ext] || '📄';
+            return pdfFiles.map(file => `
+                <a class="file-item" href="${escapeHtml(buildLinkUrl(file.url || file.path))}" target="_blank" rel="noopener">
+                    <div class="file-icon">📕</div>
+                    <div class="file-info">
+                        <div class="file-name">${escapeHtml(file.name)}</div>
+                        <div class="file-size">${escapeHtml(file.size || '')}</div>
+                    </div>
+                    <span class="file-action-icon" title="Open file">📄</span>
+                </a>
+            `).join('');
         }
 
         function buildLinkUrl(path) {
@@ -986,50 +950,99 @@ layout: default
         }
 
         function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
-        function updateBreadcrumb() {
-            const subject = document.getElementById('subject').value;
-            const level1 = document.getElementById('level1').value;
-            const level2 = document.getElementById('level2').value;
-            const level3 = document.getElementById('level3').value;
-            const level4 = document.getElementById('level4').value;
-            const level5 = document.getElementById('level5').value;
-            const level6 = document.getElementById('level6').value;
-
-            let breadcrumb = 'Past Papers';
-            if (subject) breadcrumb += ` > ${subject}`;
-            if (level1) breadcrumb += ` > ${level1}`;
-            if (level2) breadcrumb += ` > ${level2}`;
-            if (level3) breadcrumb += ` > ${level3}`;
-            if (level4) breadcrumb += ` > ${level4}`;
-            if (level5) breadcrumb += ` > ${level5}`;
-            if (level6) breadcrumb += ` > ${level6}`;
-
-            document.getElementById('breadcrumb').textContent = breadcrumb;
+        function pathFromHash() {
+            const h = location.hash.replace(/^#\/?/, '');
+            if (!h) return [];
+            try {
+                return h.split('/').map(decodeURIComponent);
+            } catch (e) {
+                return [];
+            }
         }
 
-        function resetFilters() {
-            document.getElementById('subject').value = '';
-            clearAllLevels();
-            currentPath = [];
-            
-            document.getElementById('mainTitle').textContent = 'Welcome';
-            document.getElementById('content').innerHTML = `
-                <div class="empty-state">
-                    <div class="empty-state-icon">📖</div>
-                    <div class="empty-state-text">Select a subject to browse past papers</div>
-                </div>
-            `;
-            document.getElementById('breadcrumb').textContent = 'Past Papers';
+        // ---------- Events ----------
+
+        function wireEvents() {
+            document.getElementById('browsePanel').addEventListener('click', e => {
+                const pill = e.target.closest('.pill');
+                if (pill) {
+                    const depth = Number(pill.dataset.depth);
+                    const key = pill.dataset.key;
+                    if (currentPath[depth] === key && depth === currentPath.length - 1) return;
+                    switchAt(depth, key);
+                    return;
+                }
+                if (e.target.closest('#resetBtn')) {
+                    swapMessage = '';
+                    navigate([]);
+                    return;
+                }
+                const copyBtn = e.target.closest('#copyLinkBtn');
+                if (copyBtn) {
+                    const url = location.href;
+                    const done = () => {
+                        copyBtn.textContent = '✓ Copied';
+                        setTimeout(() => { copyBtn.textContent = '🔗 Copy link'; }, 1500);
+                    };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(url).then(done, () => prompt('Copy this link:', url));
+                    } else {
+                        prompt('Copy this link:', url);
+                    }
+                }
+            });
+
+            document.getElementById('breadcrumb').addEventListener('click', e => {
+                const b = e.target.closest('button[data-crumb]');
+                if (!b) return;
+                swapMessage = '';
+                navigate(currentPath.slice(0, Number(b.dataset.crumb)));
+            });
+
+            document.getElementById('content').addEventListener('click', e => {
+                const t = e.target.closest('.tile');
+                if (!t) return;
+                swapMessage = '';
+                navigate(currentPath.concat(t.dataset.tile));
+            });
+
+            window.addEventListener('popstate', () => {
+                swapMessage = '';
+                navigate(pathFromHash(), { fromHash: true });
+            });
         }
 
-        // Load config on page load
-        window.addEventListener('DOMContentLoaded', loadConfig);
+        function init() {
+            if (typeof configData === 'undefined' || !configData.folderStructure) {
+                document.getElementById('content').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">⚠️</div>
+                        <div class="empty-state-text">Could not load the list of papers (folder_config.js).</div>
+                    </div>`;
+                return;
+            }
+            config = { folderStructure: configData.folderStructure };
+            wireEvents();
+
+            // A link (#/Physics/...) wins; otherwise reopen where you left off last time
+            let start = pathFromHash();
+            if (start.length === 0) {
+                try { start = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (e) { start = []; }
+            }
+            navigate(Array.isArray(start) ? start : [], { fromHash: true });
+            const hash = currentPath.length ? '#/' + currentPath.map(encodeURIComponent).join('/') : '';
+            if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname + location.search);
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
     </script>
 </body>
 </html>
-
